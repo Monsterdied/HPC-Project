@@ -1,0 +1,109 @@
+# Master Practical Course High-Performance Computing
+
+This is the repository for the course:
+Master Practical Course - Scientific Computing - High-Performance Computing (IN2106, IN4230)
+
+## Table of Contents
+
+- [Build](#build)
+  - [Build Instructions](#build-instructions)
+  - [Build Options](#build-options)
+- [Testing](#testing)
+- [Additional Requirements and Recommendations](#additional-requirements-and-recommendations)
+  - [Assignment 1](#assignment-1)
+  - [Assignment 2](#assignment-2)
+  - [Assignment 3](#assignment-3)
+  - [Assignment 4](#assignment-4)
+
+
+## Build
+
+### Build Instructions
+
+The assignments are built using CMake.
+Ensure that you have a working CMake installation and a `C++20` capable compiler.
+Some assignments require specific hardware and software to be present on
+your system, have a look at [subsequent section](#additional-requirements-and-recommendations) for details.
+
+While you can use the classic Makefile-based generator, we recommend the usage of [ninja](https://en.wikipedia.org/wiki/Ninja_(build_system))
+which focuses on build speed. You can install it by using your favourite package manager.
+So, to build, just execute in the repository root:
+
+```bash
+mkdir build && cd build
+cmake .. -G Ninja <build-options>   # alternatively use ccmake
+cmake --build .
+```
+
+You'll find a descriptive overview of `<build-options>` in the [following-section](#build-options).
+Each option needs to be prepended by a `-D`, e.g. `-DHPCLab_BUILD_ASSIGNMENT_1`.
+
+### Build Options
+
+| Option (`Default Value`)                     | Description                                                                                    |
+|----------------------------------------------|------------------------------------------------------------------------------------------------|
+| HPCLab_BUILD_ASSIGNMENT_(1\|2\|3\|4) (`OFF`) | Build assignment 1, 2, 3, or/ and 4                                                            |
+| HPCLab_BUILD_TESTS (`OFF`)                   | Build the tests for enabled assignments                                                        |
+| HPCLab_LOGGING_LEVEL (`INFO`)                | Sets global logging level. One of `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`, `CRITICAL`, `OFF` |
+| HPCLab_ASSIGNMENT_1_GRAPHICS (`OFF`)         | Requires `Qt5`. Enables Graphical Output for Assignment 1 Convolution Task                     |
+| RELEASE_TYPE (`Release`)                     | Set the build optimization type. One of `Release`, `Debug`, `MinSizeRel`, `RelWithDebInfo`     |
+
+## Testing
+
+### Running Tests
+
+If the `HPCLab_BUILD_TESTS` option is enabled, you can validate the correctness of your implementation by executing the following commands:
+
+```bash
+cd build/test
+./test_hpc
+```
+
+For assignment 3 (assignments with MPI components), an additional test executable is available to assess your MPI implementations. Execute the following command, replacing `<number-of-processors>` with the desired number of processors:
+
+```bash
+cd build/test
+mpiexec -n <number-of-processors> ./test_mpi_hpc
+```
+
+For assignment 4 (assignments with SYCL components), an additional test executable is available to assess your SYCL implementations. Execute the following command:
+
+```bash
+cd build/test
+./test_sycl_hpc
+```
+
+## Additional Requirements and Recommendations
+
+Most of the software requirements are automatically set up for you by the CMake build system.
+This section lists must-haves to compile certain exercises and gives recommendations.
+
+You can format your source and test files according to the defined clang-format by executing in a CMake build directory:
+
+```bash
+cmake --build . --target format
+```
+
+### Assignment 1
+
+- All exercises of Assignment 1 require an `x86_64` architecture-based CPU with the `AVX` vector instructions.
+- You can find helpful advice in the [Intel Intrinsics Guide](https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html)
+- The image convolution exercise requires the Qt library for **optional** graphical output.
+  The option `ASSIGNMENT_1_GRAPHICS` is disabled by default.
+  In case you want to run this exercise with graphical output enable the option and install via your favorite package manager the equivalent of:
+
+```bash
+apt install qtbase5-dev
+```
+
+### Assignment 2
+
+Soon :)
+
+### Assignment 3
+
+Soon :)
+
+### Assignment 4
+
+Soon :)

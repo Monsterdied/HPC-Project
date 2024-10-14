@@ -1,0 +1,63 @@
+/**
+ * @file Kernels.cpp
+ * @author Jonas Schuhmacher (jonas.schuhmacher@tum.de)
+ * @date 16.9.2024
+ *
+ * @remark This file is part of the HPC Lab at the Chair of Scientific Computing, Technical University of Munich.
+ * Adapted and Modernized based on the version by Ravil Dorozhinski (ravil.dorozhinskii@tum.de)
+ */
+
+#include "Kernels.h"
+
+namespace conv {
+
+    const std::map<std::string, std::function<void(ImageRGB &, const GaussianFilter &, ImageRGB &, const size_t &)>>
+        KERNEL_REGISTRY{{"default", apply_default}, {"simd", apply_simd_intrinsics}, {"asm", apply_asm}};
+
+    void apply_default(ImageRGB &input, const GaussianFilter &filter, ImageRGB &output, const size_t &repetitions) {
+        if (input != output) {
+            throw std::invalid_argument("Input and output dimensions do not match");
+        }
+        const float *i_channels[ImageRGB::NUMBER_CHANNELS] = {input.get_red_data(), input.get_green_data(),
+                                                              input.get_blue_data()};
+        float *o_channels[ImageRGB::NUMBER_CHANNELS] = {output.get_red_data(), output.get_green_data(),
+                                                        output.get_blue_data()};
+        const float *filter_data = filter.get_data();
+
+        const int k_half_width = filter.get_half_width();
+        const int k_half_height = filter.get_half_height();
+
+        const auto start = std::chrono::high_resolution_clock::now();
+        for (size_t repeat = 0; repeat < repetitions; ++repeat) {
+            for (size_t channel = 0; channel < ImageRGB::NUMBER_CHANNELS; ++channel) {
+                for (size_t y = 0; y < input.get_height(); ++y) {
+                    for (size_t x = 0; x < input.get_width(); ++x) {
+
+                        float value = 0.0f;
+                        for (int yy = -k_half_height; yy <= k_half_height; ++yy) {
+                            for (int xx = -k_half_width; xx <= k_half_width; ++xx) {
+
+                                value += (i_channels[channel][input.get_index(x + xx, y + yy)] *
+                                          filter_data[filter.get_rel_index(xx, yy)]);
+                            }
+                        }
+                        o_channels[channel][output.get_index(x, y)] = value;
+                    }
+                }
+            }
+        }
+        const auto end = std::chrono::high_resolution_clock::now();
+        const std::chrono::duration<double> elapse_time = end - start;
+        LOG_INFO("Time spent in Computation Kernel: {} sec", elapse_time.count());
+    }
+
+    void apply_simd_intrinsics(ImageRGB &input, const GaussianFilter &filter, ImageRGB &output,
+                               const size_t &repetitions) {
+        // TODO: Implement the Kernel using SIMD Intrinsics
+        throw std::runtime_error("TODO: Your task :)");
+    }
+
+    void apply_asm(ImageRGB &input, const GaussianFilter &filter, ImageRGB &output, const size_t &repetitions) {
+        throw std::runtime_error("Assembly Version has not been implemented yet!");
+    }
+} // namespace conv

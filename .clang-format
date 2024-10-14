@@ -1,0 +1,21 @@
+---
+# Run it in the repository root like:
+# >>> find ./src ./test \( -name '*.cpp' -o -name '*.h' \) -print | xargs clang-format -i
+Language: Cpp
+BasedOnStyle: LLVM
+AccessModifierOffset: -4
+AlwaysBreakTemplateDeclarations: Yes
+BreakBeforeBraces: Attach
+ColumnLimit: 120
+IncludeCategories:
+  - Regex: '^<.*'
+    Priority: 1
+  - Regex: '^".*'
+    Priority: 2
+  - Regex: '.*'
+    Priority: 3
+IndentWidth: 4
+NamespaceIndentation: All
+PackConstructorInitializers: Never
+SpacesInParens: Never
+TabWidth: 4

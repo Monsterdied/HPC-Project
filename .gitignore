@@ -1,0 +1,7 @@
+# Typical Code Editor directories
+.idea
+.vscode
+# Build files
+cmake-build-*
+build*
+

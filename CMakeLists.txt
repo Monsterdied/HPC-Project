@@ -39,6 +39,9 @@ endif()
 add_compile_definitions(SPDLOG_ACTIVE_LEVEL=${HPCLab_LOGGING_LEVEL_INDEX})
 message(STATUS "HPCLab: Logging level set to ${HPCLab_LOGGING_LEVEL} (=${HPCLab_LOGGING_LEVEL_INDEX})")
 
+# add_compile_options(-fsanitize=address)
+# add_link_options(-fsanitize=address)
+
 #######################################################
 # Project Specific Options
 #######################################################

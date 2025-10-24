@@ -55,13 +55,18 @@ MatrixMultiplication<double, 32>::vector_type AVXMatrixMultiplication<double>::o
     // }
 
     // Rough code for avx2
-    for(int b_x = 0; b_x < _n; b_x += 4){
-      for(int a_y = 0; a_y < _m; a_y += 4){
+    for(int sn = 0; sn < _n; sn += 16)
+    for(int sm = 0; sm < _m; sm += 16)
+    for(int sk = 0; sk < _k; sk += 16)
+    {
+  
+    for(int b_x = sn; b_x < sn+16; b_x += 4){
+      for(int a_y = sm; a_y < sm+16; a_y += 4){
         __m256d c[4];
         for(int iter = 0; iter < 4; iter++)
           c[iter] = _mm256_load_pd(&_outputC[a_y + (b_x + iter) * _m]);
 
-        for(int a_x = 0; a_x < _k; a_x++){
+        for(int a_x = sk; a_x < sk+16; a_x++){
           __m256d a_vec = _mm256_load_pd(&_inputA[a_y + a_x * _m]);
 
           __m256d b0 = _mm256_set1_pd(_inputB[a_x + (b_x + 0) * _k]);
@@ -78,6 +83,8 @@ MatrixMultiplication<double, 32>::vector_type AVXMatrixMultiplication<double>::o
           _mm256_store_pd(&_outputC[a_y + (b_x + iter) * _m], c[iter]);
         }
       }
+    }
+
     }
 
     return this->_outputC;

@@ -25,7 +25,11 @@
  * https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html#text=_mm256_load_p&ig_expand=4016,4003
  */
 template <typename FloatType>
-class AVXMatrixMultiplication final : public MatrixMultiplication<FloatType, 32> {
+class AVXMatrixMultiplication final : public MatrixMultiplication<FloatType, 64> {
+
+private:
+    void gepp(int innerM, int innerN, int innerK, double* innerA, double* innerB, double* innerC);
+    void gebp(int innerK, double* innerA, double* innerB, double* innerC);
 
 public:
     /**
@@ -39,7 +43,7 @@ public:
      * @throws std::runtime_error If any of s is not divisible by 8
      */
     explicit AVXMatrixMultiplication(const int s, const unsigned int seed = 42u)
-        : MatrixMultiplication<FloatType, 32>{s, seed} {
+        : MatrixMultiplication<FloatType, 64>{s, seed} {
         if (s % 8 != 0) {
             throw std::invalid_argument("S must be divisible by 8");
         }
@@ -58,7 +62,7 @@ public:
      * @throws std::runtime_error If any of m, n, or k do not satisfy the divisibility requirements.
      */
     AVXMatrixMultiplication(const int m, const int n, const int k, const unsigned int seed = 42u)
-        : MatrixMultiplication<FloatType, 32>{m, n, k, seed} {
+        : MatrixMultiplication<FloatType, 64>{m, n, k, seed} {
         if (this->_m % 8 != 0 || this->_n % 4 != 0 || this->_k % 4 != 0) {
             throw std::invalid_argument("M must be divisible by 8, N and K must be divisible by 4");
         }
@@ -75,5 +79,5 @@ public:
      * @note Defined for `double` and `float` precision. `double` requires matrices divisible into 8x4 pieces,
      * while `float` requires matrices divisible into 8x8 pieces.
      */
-    typename MatrixMultiplication<FloatType, 32>::vector_type operator()() override;
+    typename MatrixMultiplication<FloatType, 64>::vector_type operator()() override;
 };

@@ -58,6 +58,7 @@ option(HPCLab_ASSIGNMENT_1_GRAPHICS "Enable rendering of images. Requires Qt5Bas
 # and include everything necessary
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 
+
 # CMake file to setup Google Benchmark Library
 include(gbench)
 include(argparse)

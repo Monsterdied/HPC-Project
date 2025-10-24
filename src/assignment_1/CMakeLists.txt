@@ -62,8 +62,21 @@ target_link_libraries(assignment_1_matrixMul
 ####################################################################################
 # Exercise 5 - Analyzing with a simple Physics Simulation with Likwid-perfctr
 ####################################################################################
+find_path(LIKWID_INCLUDE_DIR likwid-marker.h)
+find_library(LIKWID_LIBRARY likwid)
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+add_definitions(-DLIKWID_PERFMON)
+
+if (NOT LIKWID_INCLUDE_DIR OR NOT LIKWID_LIBRARY)
+    message(FATAL_ERROR "LIKWID not found. Set CMAKE_PREFIX_PATH or provide LIKWID_INCLUDE_DIR/LIKWID_LIBRARY.")
+endif()
+
 add_executable(assignment_1_game likwid/main.cpp)
+target_include_directories(assignment_1_game PRIVATE ${LIKWID_INCLUDE_DIR})
 target_link_libraries(assignment_1_game
         PRIVATE
         assignment_1_lib
+        ${LIKWID_LIBRARY}
+        Threads::Threads
 )

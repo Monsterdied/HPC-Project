@@ -193,10 +193,10 @@ MatrixMultiplication<double, 64>::vector_type AVXMatrixMultiplication<double>::o
   int mstep, kstep;
   
   for (int kpos = 0; kpos < _k; kpos += k_block) {
-    kstep = std::min(ks, _k - kpos);
+    kstep = std::min(k_block, _k - kpos);
 
     for (int mpos = 0; mpos < _m; mpos += m_block) {
-      mstep =  std::min(ms, _m - mpos);
+      mstep =  std::min(m_block, _m - mpos);
 
       gepp(mstep, _n, kstep, &_inputA[mpos + kpos * _m], &_inputB[kpos], &_outputC[mpos]);
     }

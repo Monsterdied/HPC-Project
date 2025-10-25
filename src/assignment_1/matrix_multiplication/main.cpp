@@ -11,6 +11,7 @@
 
 #include "AVXMatrixMultiplication.h"
 #include "common/MatrixMultiplication.h"
+#include <likwid.h>
 
 /**
  * @brief Benchmarks matrix multiplication for a given MatrixMultiplicationType.
@@ -27,18 +28,23 @@ void benchmarkMatMul(benchmark::State &state) {
     constexpr static unsigned int SEED = 42;
     const int size = state.range(0);
     MatrixMultiplicationType matMul{size, SEED};
+    LIKWID_MARKER_INIT;
+    LIKWID_MARKER_THREADINIT;
+    LIKWID_MARKER_REGISTER("MatMul");
 
     for (auto _ : state) {
         const auto start = std::chrono::high_resolution_clock::now();
-
+        LIKWID_MARKER_START("MatMul");
         auto result = matMul();
         benchmark::DoNotOptimize(result);
+        LIKWID_MARKER_STOP("MatMul");
 
         const auto end = std::chrono::high_resolution_clock::now();
         const auto elapsed_seconds = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
         // This time is actually only used if you set -->UseManualTime() on the benchmark
         state.SetIterationTime(elapsed_seconds.count());
     }
+    LIKWID_MARKER_CLOSE;
     state.SetComplexityN(static_cast<long long>(size));
 }
 

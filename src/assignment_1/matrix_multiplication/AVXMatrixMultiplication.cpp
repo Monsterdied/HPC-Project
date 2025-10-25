@@ -8,6 +8,7 @@
  */
 
 #include "AVXMatrixMultiplication.h"
+//#include <//likwid.h>
 #include <iostream>
 
 void print256_pd(__m256d var){
@@ -33,7 +34,7 @@ void packA(int innerK, double* src, double* dest, int _m) {
 }
 
 void packB(int K, double* src, double* dst, int _k) {
-  const int bsy = 8; 
+  const int bsy = 4; 
   double *pt[bsy]; 
 
   for(int i=0;i<bsy;i++)
@@ -54,117 +55,116 @@ void packB(int K, double* src, double* dst, int _k) {
 }
 
 template <>
-void AVXMatrixMultiplication<double>::gebp(int innerK, double* innerA, double* innerB, double* innerC) {
+void AVXMatrixMultiplication<double>::gebp(
+    int innerK, 
+    double* __restrict__ innerA, 
+    double* __restrict__ innerB, 
+    double* __restrict__ innerC
+) {
   
-  __m512d c0,  c1,  c2,  c3,  c4,  c5,  c6,  c7;
-  __m512d c8,  c9,  c10, c11, c12, c13, c14, c15;
+    __m512d c0, c1, c2, c3;
+    __m512d c4, c5, c6, c7; 
 
-  c0  = _mm512_setzero_pd(); c1  = _mm512_setzero_pd();
-  c2  = _mm512_setzero_pd(); c3  = _mm512_setzero_pd();
-  c4  = _mm512_setzero_pd(); c5  = _mm512_setzero_pd();
-  c6  = _mm512_setzero_pd(); c7  = _mm512_setzero_pd();
-  c8  = _mm512_setzero_pd(); c9  = _mm512_setzero_pd();
-  c10 = _mm512_setzero_pd(); c11 = _mm512_setzero_pd();
-  c12 = _mm512_setzero_pd(); c13 = _mm512_setzero_pd();
-  c14 = _mm512_setzero_pd(); c15 = _mm512_setzero_pd();
+    c0 = _mm512_setzero_pd(); c1 = _mm512_setzero_pd();
+    c2 = _mm512_setzero_pd(); c3 = _mm512_setzero_pd();
+    c4 = _mm512_setzero_pd(); c5 = _mm512_setzero_pd();
+    c6 = _mm512_setzero_pd(); c7 = _mm512_setzero_pd();
 
-  __m512d a1, a2;
-  __m512d b0, b1, b2, b3, b4, b5, b6, b7;
+    __m512d a1_k0, a2_k0, b0_k0, b1_k0, b2_k0, b3_k0;
+    __m512d a1_k1, a2_k1, b0_k1, b1_k1, b2_k1, b3_k1;
+    __m512d a1_k2, a2_k2, b0_k2, b1_k2, b2_k2, b3_k2;
+    __m512d a1_k3, a2_k3, b0_k3, b1_k3, b2_k3, b3_k3;
 
-  // Loop unrolled by 2
-  for (int k = 0; k < innerK; k += 2) {
+    int k = 0;
+    
+    // Unrolled by 4
+    for (; k < innerK; k += 4) {
+        
+        a1_k0 = _mm512_load_pd(&innerA[0]); 
+        a2_k0 = _mm512_load_pd(&innerA[8]);  
+        b0_k0 = _mm512_set1_pd(innerB[0]); 
+        b1_k0 = _mm512_set1_pd(innerB[1]);
+        b2_k0 = _mm512_set1_pd(innerB[2]); 
+        b3_k0 = _mm512_set1_pd(innerB[3]);
 
-      a1 = _mm512_load_pd(&innerA[0]); 
-      a2 = _mm512_load_pd(&innerA[8]);  
+        a1_k1 = _mm512_load_pd(&innerA[16]);
+        a2_k1 = _mm512_load_pd(&innerA[24]);
+        b0_k1 = _mm512_set1_pd(innerB[4]); 
+        b1_k1 = _mm512_set1_pd(innerB[5]);
+        b2_k1 = _mm512_set1_pd(innerB[6]); 
+        b3_k1 = _mm512_set1_pd(innerB[7]);
 
-      b0 = _mm512_set1_pd(innerB[0]); b1 = _mm512_set1_pd(innerB[1]);
-      b2 = _mm512_set1_pd(innerB[2]); b3 = _mm512_set1_pd(innerB[3]);
-      b4 = _mm512_set1_pd(innerB[4]); b5 = _mm512_set1_pd(innerB[5]);
-      b6 = _mm512_set1_pd(innerB[6]); b7 = _mm512_set1_pd(innerB[7]);
+        a1_k2 = _mm512_load_pd(&innerA[32]);
+        a2_k2 = _mm512_load_pd(&innerA[40]);
+        b0_k2 = _mm512_set1_pd(innerB[8]); 
+        b1_k2 = _mm512_set1_pd(innerB[9]);
+        b2_k2 = _mm512_set1_pd(innerB[10]); 
+        b3_k2 = _mm512_set1_pd(innerB[11]);
+        
+        a1_k3 = _mm512_load_pd(&innerA[48]);
+        a2_k3 = _mm512_load_pd(&innerA[56]);
+        b0_k3 = _mm512_set1_pd(innerB[12]); 
+        b1_k3 = _mm512_set1_pd(innerB[13]);
+        b2_k3 = _mm512_set1_pd(innerB[14]); 
+        b3_k3 = _mm512_set1_pd(innerB[15]);
+        
+        c0 = _mm512_fmadd_pd(a1_k0, b0_k0, c0); c1 = _mm512_fmadd_pd(a1_k0, b1_k0, c1);
+        c2 = _mm512_fmadd_pd(a1_k0, b2_k0, c2); c3 = _mm512_fmadd_pd(a1_k0, b3_k0, c3);
+        c4 = _mm512_fmadd_pd(a2_k0, b0_k0, c4); c5 = _mm512_fmadd_pd(a2_k0, b1_k0, c5);
+        c6 = _mm512_fmadd_pd(a2_k0, b2_k0, c6); c7 = _mm512_fmadd_pd(a2_k0, b3_k0, c7);
 
-      c0  = _mm512_fmadd_pd(a1, b0, c0);
-      c1  = _mm512_fmadd_pd(a1, b1, c1);
-      c2  = _mm512_fmadd_pd(a1, b2, c2);
-      c3  = _mm512_fmadd_pd(a1, b3, c3);
-      c4  = _mm512_fmadd_pd(a1, b4, c4);
-      c5  = _mm512_fmadd_pd(a1, b5, c5);
-      c6  = _mm512_fmadd_pd(a1, b6, c6);
-      c7  = _mm512_fmadd_pd(a1, b7, c7);
-      c8  = _mm512_fmadd_pd(a2, b0, c8);
-      c9  = _mm512_fmadd_pd(a2, b1, c9);
-      c10 = _mm512_fmadd_pd(a2, b2, c10);
-      c11 = _mm512_fmadd_pd(a2, b3, c11);
-      c12 = _mm512_fmadd_pd(a2, b4, c12);
-      c13 = _mm512_fmadd_pd(a2, b5, c13);
-      c14 = _mm512_fmadd_pd(a2, b6, c14);
-      c15 = _mm512_fmadd_pd(a2, b7, c15);
+        c0 = _mm512_fmadd_pd(a1_k1, b0_k1, c0); c1 = _mm512_fmadd_pd(a1_k1, b1_k1, c1);
+        c2 = _mm512_fmadd_pd(a1_k1, b2_k1, c2); c3 = _mm512_fmadd_pd(a1_k1, b3_k1, c3);
+        c4 = _mm512_fmadd_pd(a2_k1, b0_k1, c4); c5 = _mm512_fmadd_pd(a2_k1, b1_k1, c5);
+        c6 = _mm512_fmadd_pd(a2_k1, b2_k1, c6); c7 = _mm512_fmadd_pd(a2_k1, b3_k1, c7);
 
+        c0 = _mm512_fmadd_pd(a1_k2, b0_k2, c0); c1 = _mm512_fmadd_pd(a1_k2, b1_k2, c1);
+        c2 = _mm512_fmadd_pd(a1_k2, b2_k2, c2); c3 = _mm512_fmadd_pd(a1_k2, b3_k2, c3);
+        c4 = _mm512_fmadd_pd(a2_k2, b0_k2, c4); c5 = _mm512_fmadd_pd(a2_k2, b1_k2, c5);
+        c6 = _mm512_fmadd_pd(a2_k2, b2_k2, c6); c7 = _mm512_fmadd_pd(a2_k2, b3_k2, c7);
 
-      a1 = _mm512_load_pd(&innerA[16]);
-      a2 = _mm512_load_pd(&innerA[24]);
+        c0 = _mm512_fmadd_pd(a1_k3, b0_k3, c0); c1 = _mm512_fmadd_pd(a1_k3, b1_k3, c1);
+        c2 = _mm512_fmadd_pd(a1_k3, b2_k3, c2); c3 = _mm512_fmadd_pd(a1_k3, b3_k3, c3);
+        c4 = _mm512_fmadd_pd(a2_k3, b0_k3, c4); c5 = _mm512_fmadd_pd(a2_k3, b1_k3, c5);
+        c6 = _mm512_fmadd_pd(a2_k3, b2_k3, c6); c7 = _mm512_fmadd_pd(a2_k3, b3_k3, c7);
+        
+        innerA += 64;
+        innerB += 16;
+    }
 
-      b0 = _mm512_set1_pd(innerB[8]);  b1 = _mm512_set1_pd(innerB[9]);
-      b2 = _mm512_set1_pd(innerB[10]); b3 = _mm512_set1_pd(innerB[11]);
-      b4 = _mm512_set1_pd(innerB[12]); b5 = _mm512_set1_pd(innerB[13]);
-      b6 = _mm512_set1_pd(innerB[14]); b7 = _mm512_set1_pd(innerB[15]);
+    _mm512_store_pd(&innerC[0 + 0 * _m], _mm512_add_pd(c0, _mm512_load_pd(&innerC[0 + 0 * _m])));
+    _mm512_store_pd(&innerC[0 + 1 * _m], _mm512_add_pd(c1, _mm512_load_pd(&innerC[0 + 1 * _m])));
+    _mm512_store_pd(&innerC[0 + 2 * _m], _mm512_add_pd(c2, _mm512_load_pd(&innerC[0 + 2 * _m])));
+    _mm512_store_pd(&innerC[0 + 3 * _m], _mm512_add_pd(c3, _mm512_load_pd(&innerC[0 + 3 * _m])));
 
-      c0  = _mm512_fmadd_pd(a1, b0, c0);
-      c1  = _mm512_fmadd_pd(a1, b1, c1);
-      c2  = _mm512_fmadd_pd(a1, b2, c2);
-      c3  = _mm512_fmadd_pd(a1, b3, c3);
-      c4  = _mm512_fmadd_pd(a1, b4, c4);
-      c5  = _mm512_fmadd_pd(a1, b5, c5);
-      c6  = _mm512_fmadd_pd(a1, b6, c6);
-      c7  = _mm512_fmadd_pd(a1, b7, c7);
-      c8  = _mm512_fmadd_pd(a2, b0, c8);
-      c9  = _mm512_fmadd_pd(a2, b1, c9);
-      c10 = _mm512_fmadd_pd(a2, b2, c10);
-      c11 = _mm512_fmadd_pd(a2, b3, c11);
-      c12 = _mm512_fmadd_pd(a2, b4, c12);
-      c13 = _mm512_fmadd_pd(a2, b5, c13);
-      c14 = _mm512_fmadd_pd(a2, b6, c14);
-      c15 = _mm512_fmadd_pd(a2, b7, c15);
-
-
-      innerA += 32;
-      innerB += 16;
-  }
-
-  _mm512_store_pd(&innerC[0 + 0 * _m], _mm512_add_pd(c0, _mm512_load_pd(&innerC[0 + 0 * _m])));
-  _mm512_store_pd(&innerC[0 + 1 * _m], _mm512_add_pd(c1, _mm512_load_pd(&innerC[0 + 1 * _m])));
-  _mm512_store_pd(&innerC[0 + 2 * _m], _mm512_add_pd(c2, _mm512_load_pd(&innerC[0 + 2 * _m])));
-  _mm512_store_pd(&innerC[0 + 3 * _m], _mm512_add_pd(c3, _mm512_load_pd(&innerC[0 + 3 * _m])));
-  _mm512_store_pd(&innerC[0 + 4 * _m], _mm512_add_pd(c4, _mm512_load_pd(&innerC[0 + 4 * _m])));
-  _mm512_store_pd(&innerC[0 + 5 * _m], _mm512_add_pd(c5, _mm512_load_pd(&innerC[0 + 5 * _m])));
-  _mm512_store_pd(&innerC[0 + 6 * _m], _mm512_add_pd(c6, _mm512_load_pd(&innerC[0 + 6 * _m])));
-  _mm512_store_pd(&innerC[0 + 7 * _m], _mm512_add_pd(c7, _mm512_load_pd(&innerC[0 + 7 * _m])));
-
-  _mm512_store_pd(&innerC[8 + 0 * _m], _mm512_add_pd(c8,  _mm512_load_pd(&innerC[8 + 0 * _m])));
-  _mm512_store_pd(&innerC[8 + 1 * _m], _mm512_add_pd(c9,  _mm512_load_pd(&innerC[8 + 1 * _m])));
-  _mm512_store_pd(&innerC[8 + 2 * _m], _mm512_add_pd(c10, _mm512_load_pd(&innerC[8 + 2 * _m])));
-  _mm512_store_pd(&innerC[8 + 3 * _m], _mm512_add_pd(c11, _mm512_load_pd(&innerC[8 + 3 * _m])));
-  _mm512_store_pd(&innerC[8 + 4 * _m], _mm512_add_pd(c12, _mm512_load_pd(&innerC[8 + 4 * _m])));
-  _mm512_store_pd(&innerC[8 + 5 * _m], _mm512_add_pd(c13, _mm512_load_pd(&innerC[8 + 5 * _m])));
-  _mm512_store_pd(&innerC[8 + 6 * _m], _mm512_add_pd(c14, _mm512_load_pd(&innerC[8 + 6 * _m])));
-  _mm512_store_pd(&innerC[8 + 7 * _m], _mm512_add_pd(c15, _mm512_load_pd(&innerC[8 + 7 * _m])));
+    _mm512_store_pd(&innerC[8 + 0 * _m], _mm512_add_pd(c4, _mm512_load_pd(&innerC[8 + 0 * _m])));
+    _mm512_store_pd(&innerC[8 + 1 * _m], _mm512_add_pd(c5, _mm512_load_pd(&innerC[8 + 1 * _m])));
+    _mm512_store_pd(&innerC[8 + 2 * _m], _mm512_add_pd(c6, _mm512_load_pd(&innerC[8 + 2 * _m])));
+    _mm512_store_pd(&innerC[8 + 3 * _m], _mm512_add_pd(c7, _mm512_load_pd(&innerC[8 + 3 * _m])));
 }
 
 template <>
 void AVXMatrixMultiplication<double>::gepp(int innerM, int innerN, int innerK, double* innerA, double* innerB, double* innerC) {
   double *packedA, *packedB;
   packedA = (double*)_mm_malloc(sizeof(double) * innerM * innerK, 64);
-  packedB = (double*)_mm_malloc(sizeof(double) * innerK * 8, 64);
+  packedB = (double*)_mm_malloc(sizeof(double) * innerK * 4, 64);
 
-  for (int j = 0; j < innerN; j += 8) {
+  for (int j = 0; j < innerN; j += 4) {
+    //likwid_MARKER_START("PackB");
     packB(innerK, &innerB[j * _k], packedB, _k);
+    //likwid_MARKER_STOP("PackB");
 
     for (int i = 0; i < innerM; i += 16) {
       if (j == 0) {
+        //likwid_MARKER_START("PackA");
         packA(innerK, &innerA[i], &packedA[i * innerK], _m);
+        //likwid_MARKER_STOP("PackA");
       }
 
       // both matrices are packed before the micro kernel starts
+      //likwid_MARKER_START("Kernel");
       gebp(innerK, &packedA[i*innerK], packedB, &innerC[i + j * _m]);
+      //likwid_MARKER_STOP("Kernel");
     }
   }
 

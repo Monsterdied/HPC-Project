@@ -18,341 +18,177 @@ void print256_pd(__m256d var){
          val[0], val[1], val[2], val[3]);
 }
 
-void packA(int innerK, double* src, double* dest, int _m) {
-  const int bsx = 16; 
-  double *pt; 
-  for(int j=0;j<innerK;j++)
-  {
-      pt = &src[j * _m];
-
-      for(int i=0;i<bsx;i++)
-      {
-          *dest = *(pt+i);
-          dest ++;
-      } 
-  }
-}
-
-void packB(int K, double* src, double* dst, int _k) {
-  const int bsy = 4; 
-  double *pt[bsy]; 
-
-  for(int i=0;i<bsy;i++)
-      pt[i] = &src[i*_k]; 
-
-  
-  for(int j=0;j<K;j++)
-  {
-
-      for(int i=0;i<bsy;i++)
-      {
-          *dst = *pt[i]; 
-          pt[i]++; 
-          dst ++; 
-      }
-
-  }
-}
-
 template <>
-void AVXMatrixMultiplication<double>::gebp(
-    int innerK, 
-    double* __restrict__ innerA, 
-    double* __restrict__ innerB, 
-    double* __restrict__ innerC
-) {
-  
-    __m512d c0, c1, c2, c3;
-    __m512d c4, c5, c6, c7; 
+void AVXMatrixMultiplication<double>::gebp(int innerK, double* innerA, double* innerB, double* innerC) {
+  __m512d c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15;
 
-    c0 = _mm512_setzero_pd(); c1 = _mm512_setzero_pd();
-    c2 = _mm512_setzero_pd(); c3 = _mm512_setzero_pd();
-    c4 = _mm512_setzero_pd(); c5 = _mm512_setzero_pd();
-    c6 = _mm512_setzero_pd(); c7 = _mm512_setzero_pd();
+  c0 = _mm512_setzero_pd(); c1 = _mm512_setzero_pd(); c2 = _mm512_setzero_pd(); c3 = _mm512_setzero_pd();
+  c4 = _mm512_setzero_pd(); c5 = _mm512_setzero_pd(); c6 = _mm512_setzero_pd(); c7 = _mm512_setzero_pd();
+  c8 = _mm512_setzero_pd(); c9 = _mm512_setzero_pd(); c10 = _mm512_setzero_pd(); c11 = _mm512_setzero_pd();
+  c12 = _mm512_setzero_pd(); c13 = _mm512_setzero_pd(); c14 = _mm512_setzero_pd(); c15 = _mm512_setzero_pd();
 
-    __m512d a1_k0, a2_k0, b0_k0, b1_k0, b2_k0, b3_k0;
-    __m512d a1_k1, a2_k1, b0_k1, b1_k1, b2_k1, b3_k1;
-    __m512d a1_k2, a2_k2, b0_k2, b1_k2, b2_k2, b3_k2;
-    __m512d a1_k3, a2_k3, b0_k3, b1_k3, b2_k3, b3_k3;
+  __m512d a1_k0, a2_k0, a1_k1, a2_k1;
+  __m512d b0, b1, b2, b3, b4, b5, b6, b7;
 
-    int k = 0;
-    
-    // Unrolled by 4
-    for (; k < innerK; k += 4) {
-        
-        a1_k0 = _mm512_load_pd(&innerA[0]); 
-        a2_k0 = _mm512_load_pd(&innerA[8]);  
-        b0_k0 = _mm512_set1_pd(innerB[0]); 
-        b1_k0 = _mm512_set1_pd(innerB[1]);
-        b2_k0 = _mm512_set1_pd(innerB[2]); 
-        b3_k0 = _mm512_set1_pd(innerB[3]);
+  //loop is unrolled with a factor of 2
+  for (int k = 0; k < innerK; k+=2) {
 
-        a1_k1 = _mm512_load_pd(&innerA[16]);
-        a2_k1 = _mm512_load_pd(&innerA[24]);
-        b0_k1 = _mm512_set1_pd(innerB[4]); 
-        b1_k1 = _mm512_set1_pd(innerB[5]);
-        b2_k1 = _mm512_set1_pd(innerB[6]); 
-        b3_k1 = _mm512_set1_pd(innerB[7]);
+    a1_k0 = _mm512_load_pd(&innerA[0]);
+    a2_k0 = _mm512_load_pd(&innerA[8]);
+    a1_k1 = _mm512_load_pd(&innerA[16]);
+    a2_k1 = _mm512_load_pd(&innerA[24]);
 
-        a1_k2 = _mm512_load_pd(&innerA[32]);
-        a2_k2 = _mm512_load_pd(&innerA[40]);
-        b0_k2 = _mm512_set1_pd(innerB[8]); 
-        b1_k2 = _mm512_set1_pd(innerB[9]);
-        b2_k2 = _mm512_set1_pd(innerB[10]); 
-        b3_k2 = _mm512_set1_pd(innerB[11]);
-        
-        a1_k3 = _mm512_load_pd(&innerA[48]);
-        a2_k3 = _mm512_load_pd(&innerA[56]);
-        b0_k3 = _mm512_set1_pd(innerB[12]); 
-        b1_k3 = _mm512_set1_pd(innerB[13]);
-        b2_k3 = _mm512_set1_pd(innerB[14]); 
-        b3_k3 = _mm512_set1_pd(innerB[15]);
-        
-        c0 = _mm512_fmadd_pd(a1_k0, b0_k0, c0); c1 = _mm512_fmadd_pd(a1_k0, b1_k0, c1);
-        c2 = _mm512_fmadd_pd(a1_k0, b2_k0, c2); c3 = _mm512_fmadd_pd(a1_k0, b3_k0, c3);
-        c4 = _mm512_fmadd_pd(a2_k0, b0_k0, c4); c5 = _mm512_fmadd_pd(a2_k0, b1_k0, c5);
-        c6 = _mm512_fmadd_pd(a2_k0, b2_k0, c6); c7 = _mm512_fmadd_pd(a2_k0, b3_k0, c7);
+    b0 = _mm512_set1_pd(innerB[0]);
+    b1 = _mm512_set1_pd(innerB[1]);
+    b2 = _mm512_set1_pd(innerB[2]);
+    b3 = _mm512_set1_pd(innerB[3]);
 
-        c0 = _mm512_fmadd_pd(a1_k1, b0_k1, c0); c1 = _mm512_fmadd_pd(a1_k1, b1_k1, c1);
-        c2 = _mm512_fmadd_pd(a1_k1, b2_k1, c2); c3 = _mm512_fmadd_pd(a1_k1, b3_k1, c3);
-        c4 = _mm512_fmadd_pd(a2_k1, b0_k1, c4); c5 = _mm512_fmadd_pd(a2_k1, b1_k1, c5);
-        c6 = _mm512_fmadd_pd(a2_k1, b2_k1, c6); c7 = _mm512_fmadd_pd(a2_k1, b3_k1, c7);
+    c0 = _mm512_fmadd_pd(a1_k0, b0, c0);
+    c1 = _mm512_fmadd_pd(a1_k0, b1, c1);
+    c2 = _mm512_fmadd_pd(a1_k0, b2, c2);
+    c3 = _mm512_fmadd_pd(a1_k0, b3, c3);
+    c8 = _mm512_fmadd_pd(a2_k0, b0, c8);
+    c9 = _mm512_fmadd_pd(a2_k0, b1, c9);
+    c10 = _mm512_fmadd_pd(a2_k0, b2, c10);
+    c11 = _mm512_fmadd_pd(a2_k0, b3, c11);
 
-        c0 = _mm512_fmadd_pd(a1_k2, b0_k2, c0); c1 = _mm512_fmadd_pd(a1_k2, b1_k2, c1);
-        c2 = _mm512_fmadd_pd(a1_k2, b2_k2, c2); c3 = _mm512_fmadd_pd(a1_k2, b3_k2, c3);
-        c4 = _mm512_fmadd_pd(a2_k2, b0_k2, c4); c5 = _mm512_fmadd_pd(a2_k2, b1_k2, c5);
-        c6 = _mm512_fmadd_pd(a2_k2, b2_k2, c6); c7 = _mm512_fmadd_pd(a2_k2, b3_k2, c7);
+    __m512d b0_k1 = _mm512_set1_pd(innerB[8]);
+    __m512d b1_k1 = _mm512_set1_pd(innerB[9]);
+    __m512d b2_k1 = _mm512_set1_pd(innerB[10]);
+    __m512d b3_k1 = _mm512_set1_pd(innerB[11]);
 
-        c0 = _mm512_fmadd_pd(a1_k3, b0_k3, c0); c1 = _mm512_fmadd_pd(a1_k3, b1_k3, c1);
-        c2 = _mm512_fmadd_pd(a1_k3, b2_k3, c2); c3 = _mm512_fmadd_pd(a1_k3, b3_k3, c3);
-        c4 = _mm512_fmadd_pd(a2_k3, b0_k3, c4); c5 = _mm512_fmadd_pd(a2_k3, b1_k3, c5);
-        c6 = _mm512_fmadd_pd(a2_k3, b2_k3, c6); c7 = _mm512_fmadd_pd(a2_k3, b3_k3, c7);
-        
-        innerA += 64;
-        innerB += 16;
-    }
+    b4 = _mm512_set1_pd(innerB[4]);
+    b5 = _mm512_set1_pd(innerB[5]);
+    b6 = _mm512_set1_pd(innerB[6]);
+    b7 = _mm512_set1_pd(innerB[7]);
 
-    _mm512_store_pd(&innerC[0 + 0 * _m], _mm512_add_pd(c0, _mm512_load_pd(&innerC[0 + 0 * _m])));
-    _mm512_store_pd(&innerC[0 + 1 * _m], _mm512_add_pd(c1, _mm512_load_pd(&innerC[0 + 1 * _m])));
-    _mm512_store_pd(&innerC[0 + 2 * _m], _mm512_add_pd(c2, _mm512_load_pd(&innerC[0 + 2 * _m])));
-    _mm512_store_pd(&innerC[0 + 3 * _m], _mm512_add_pd(c3, _mm512_load_pd(&innerC[0 + 3 * _m])));
+    c4 = _mm512_fmadd_pd(a1_k0, b4, c4);
+    c5 = _mm512_fmadd_pd(a1_k0, b5, c5);
+    c6 = _mm512_fmadd_pd(a1_k0, b6, c6);
+    c7 = _mm512_fmadd_pd(a1_k0, b7, c7);
+    c12 = _mm512_fmadd_pd(a2_k0, b4, c12);
+    c13 = _mm512_fmadd_pd(a2_k0, b5, c13);
+    c14 = _mm512_fmadd_pd(a2_k0, b6, c14);
+    c15 = _mm512_fmadd_pd(a2_k0, b7, c15);
 
-    _mm512_store_pd(&innerC[8 + 0 * _m], _mm512_add_pd(c4, _mm512_load_pd(&innerC[8 + 0 * _m])));
-    _mm512_store_pd(&innerC[8 + 1 * _m], _mm512_add_pd(c5, _mm512_load_pd(&innerC[8 + 1 * _m])));
-    _mm512_store_pd(&innerC[8 + 2 * _m], _mm512_add_pd(c6, _mm512_load_pd(&innerC[8 + 2 * _m])));
-    _mm512_store_pd(&innerC[8 + 3 * _m], _mm512_add_pd(c7, _mm512_load_pd(&innerC[8 + 3 * _m])));
-}
+    __m512d b4_k1 = _mm512_set1_pd(innerB[12]);
+    __m512d b5_k1 = _mm512_set1_pd(innerB[13]);
+    __m512d b6_k1 = _mm512_set1_pd(innerB[14]);
+    __m512d b7_k1 = _mm512_set1_pd(innerB[15]);
 
-template <>
-void AVXMatrixMultiplication<double>::gepp(int innerM, int innerN, int innerK, double* innerA, double* innerB, double* innerC) {
-  double *packedA, *packedB;
-  packedA = (double*)_mm_malloc(sizeof(double) * innerM * innerK, 64);
-  packedB = (double*)_mm_malloc(sizeof(double) * innerK * 4, 64);
+    c0  = _mm512_fmadd_pd(a1_k1, b0_k1, c0);
+    c1  = _mm512_fmadd_pd(a1_k1, b1_k1, c1);
+    c2  = _mm512_fmadd_pd(a1_k1, b2_k1, c2);
+    c3  = _mm512_fmadd_pd(a1_k1, b3_k1, c3);
+    c4  = _mm512_fmadd_pd(a1_k1, b4_k1, c4);
+    c5  = _mm512_fmadd_pd(a1_k1, b5_k1, c5);
+    c6  = _mm512_fmadd_pd(a1_k1, b6_k1, c6);
+    c7  = _mm512_fmadd_pd(a1_k1, b7_k1, c7);
+    c8  = _mm512_fmadd_pd(a2_k1, b0_k1, c8);
+    c9  = _mm512_fmadd_pd(a2_k1, b1_k1, c9);
+    c10 = _mm512_fmadd_pd(a2_k1, b2_k1, c10);
+    c11 = _mm512_fmadd_pd(a2_k1, b3_k1, c11);
+    c12 = _mm512_fmadd_pd(a2_k1, b4_k1, c12);
+    c13 = _mm512_fmadd_pd(a2_k1, b5_k1, c13);
+    c14 = _mm512_fmadd_pd(a2_k1, b6_k1, c14);
+    c15 = _mm512_fmadd_pd(a2_k1, b7_k1, c15);
 
-  for (int j = 0; j < innerN; j += 4) {
-    //likwid_MARKER_START("PackB");
-    packB(innerK, &innerB[j * _k], packedB, _k);
-    //likwid_MARKER_STOP("PackB");
-
-    for (int i = 0; i < innerM; i += 16) {
-      if (j == 0) {
-        //likwid_MARKER_START("PackA");
-        packA(innerK, &innerA[i], &packedA[i * innerK], _m);
-        //likwid_MARKER_STOP("PackA");
-      }
-
-      // both matrices are packed before the micro kernel starts
-      //likwid_MARKER_START("Kernel");
-      gebp(innerK, &packedA[i*innerK], packedB, &innerC[i + j * _m]);
-      //likwid_MARKER_STOP("Kernel");
-    }
+    innerA += 32; // 16 * 2
+    innerB += 16; // 8 * 2
   }
 
-  _mm_free(packedA);
-  _mm_free(packedB);
+  _mm512_store_pd(&innerC[0 + 0 * _m], _mm512_add_pd(c0, _mm512_load_pd(&innerC[0 + 0 * _m])));
+  _mm512_store_pd(&innerC[0 + 1 * _m], _mm512_add_pd(c1, _mm512_load_pd(&innerC[0 + 1 * _m])));
+  _mm512_store_pd(&innerC[0 + 2 * _m], _mm512_add_pd(c2, _mm512_load_pd(&innerC[0 + 2 * _m])));
+  _mm512_store_pd(&innerC[0 + 3 * _m], _mm512_add_pd(c3, _mm512_load_pd(&innerC[0 + 3 * _m])));
+  _mm512_store_pd(&innerC[0 + 4 * _m], _mm512_add_pd(c4, _mm512_load_pd(&innerC[0 + 4 * _m])));
+  _mm512_store_pd(&innerC[0 + 5 * _m], _mm512_add_pd(c5, _mm512_load_pd(&innerC[0 + 5 * _m])));
+  _mm512_store_pd(&innerC[0 + 6 * _m], _mm512_add_pd(c6, _mm512_load_pd(&innerC[0 + 6 * _m])));
+  _mm512_store_pd(&innerC[0 + 7 * _m], _mm512_add_pd(c7, _mm512_load_pd(&innerC[0 + 7 * _m])));
+  _mm512_store_pd(&innerC[8 + 0 * _m], _mm512_add_pd(c8, _mm512_load_pd(&innerC[8 + 0 * _m])));
+  _mm512_store_pd(&innerC[8 + 1 * _m], _mm512_add_pd(c9, _mm512_load_pd(&innerC[8 + 1 * _m])));
+  _mm512_store_pd(&innerC[8 + 2 * _m], _mm512_add_pd(c10, _mm512_load_pd(&innerC[8 + 2 * _m])));
+  _mm512_store_pd(&innerC[8 + 3 * _m], _mm512_add_pd(c11, _mm512_load_pd(&innerC[8 + 3 * _m])));
+  _mm512_store_pd(&innerC[8 + 4 * _m], _mm512_add_pd(c12, _mm512_load_pd(&innerC[8 + 4 * _m])));
+  _mm512_store_pd(&innerC[8 + 5 * _m], _mm512_add_pd(c13, _mm512_load_pd(&innerC[8 + 5 * _m])));  
+  _mm512_store_pd(&innerC[8 + 6 * _m], _mm512_add_pd(c14, _mm512_load_pd(&innerC[8 + 6 * _m])));
+  _mm512_store_pd(&innerC[8 + 7 * _m], _mm512_add_pd(c15, _mm512_load_pd(&innerC[8 + 7 * _m])));
+}
+
+void pack_A(int ic, int pc, int innerM, int innerK, double* A_packed, int lda, double* A) {
+    const int mr = 16;       
+    double* pack_ptr = A_packed;
+
+    for (int i = 0; i < innerM; i += mr) {
+        
+        for (int k = 0; k < innerK; ++k) {
+            
+            double* source_ptr = &A[ (pc + k) * lda + (ic + i) ];
+
+            std::memcpy(pack_ptr, source_ptr, mr * sizeof(double));
+            pack_ptr += mr;
+        }
+    }
+}
+
+void pack_B(int jc, int pc, int innerN, int innerK, double* B_packed, int ldb, double* B) {
+    const int nr = 8;
+    double* pack_ptr = B_packed;
+
+    for (int j = 0; j < innerN; j += nr) {
+        
+        for (int k = 0; k < innerK; ++k) {
+            
+            double* source_ptr = &B[ (jc + j) * ldb + (pc + k) ];
+            
+            // maybe unroll this
+            for (int j_inner = 0; j_inner < nr; ++j_inner) {
+                *pack_ptr = source_ptr[j_inner * ldb];
+                pack_ptr++;
+            }
+            
+        }
+    }
 }
 
 template <>
 MatrixMultiplication<double, 64>::vector_type AVXMatrixMultiplication<double>::operator()() {
-  int m_block = 384; 
-  int k_block = 256; //block size in order to fit in L2 cache
-  int mstep, kstep;
-  
-  for (int kpos = 0; kpos < _k; kpos += k_block) {
-    kstep = std::min(k_block, _k - kpos);
+  int nc = 256; // blocking factor for N
+  int kc = 128; // blocking factor for K
+  int mc = 256; // blocking factor for M
+  int nr = 8;   // register blocking for N
+  int mr = 16;  // register blocking for M
 
-    for (int mpos = 0; mpos < _m; mpos += m_block) {
-      mstep =  std::min(m_block, _m - mpos);
+  double* A_packed = (double*)aligned_alloc(64, mc * kc * sizeof(double));
+  double* B_packed = (double*)aligned_alloc(64, kc * nc * sizeof(double));
 
-      gepp(mstep, _n, kstep, &_inputA[mpos + kpos * _m], &_inputB[kpos], &_outputC[mpos]);
-    }
-  }
+  for (int jc = 0; jc < this->_n; jc += nc) {
+    int innerN = std::min(nc, this->_n - jc);
+    for (int pc = 0; pc < this->_k; pc += kc) {
+      int innerK = std::min(kc, this->_k - pc);
 
-  /*constexpr int BLOCK_M = 48;
-        constexpr int BLOCK_N = 128;
-        constexpr int BLOCK_K = 256;
-        
-        for (int j = 0; j < _n; j += BLOCK_N) {
-            for (int k = 0; k < _k; k += BLOCK_K) {
-                for (int i = 0; i < _m; i += BLOCK_M) {
-                    // Compute on the block C[i:i+BLOCK_M][j:j+BLOCK_N]
-                    int M_end = std::min(i + BLOCK_M, _m);
-                    int N_end = std::min(j + BLOCK_N, _n);
-                    int K_end = std::min(k + BLOCK_K, _k);
+      pack_B(jc, pc, innerN, innerK, B_packed, _k, &_inputB[0]);
 
-                    // Call the micro-kernel for smaller, register-sized tiles
-                    for (int j_micro = j; j_micro < N_end; j_micro += 8) {
-                        for (int i_micro = i; i_micro < M_end; i_micro += 4) {
-                             //micro_kernel(i_micro, j_micro, K_end, k);
-                             __m512d c_0j, c_1j, c_2j, c_3j;
-                             c_0j = _mm512_loadu_pd(&_outputC[i_micro + 0 + j_micro * _m]);
-                            c_1j = _mm512_loadu_pd(&_outputC[i_micro + 1 + j_micro * _m]);
-                            c_2j = _mm512_loadu_pd(&_outputC[i_micro + 2 + j_micro * _m]);
-                            c_3j = _mm512_loadu_pd(&_outputC[i_micro + 3 + j_micro * _m]);
-                            for (int inner_k = k; inner_k < K_end; ++k) {
-                              // Load a vector (8 doubles) from a row of B.
-                              // Since B is column-major, a row is NOT contiguous. This is a performance bottleneck.
-                              // A truly optimized version would "pack" B into a format where this access is contiguous.
-                              // For this sketch, we assume a favorable layout or accept the performance hit.
-                              // B(k, j) is at _inputB[k + j*_k]. We load B(k, j_base) through B(k, j_base+7).
-                              __m512d b_vec = _mm512_loadu_pd(&_inputB[inner_k + j_micro * _k]);
+      for (int ic = 0; ic < this->_m; ic += mc) {
+        int innerM = std::min(mc, this->_m - ic);
 
-                              // Load a single scalar from A and broadcast it to a full vector.
-                              // A(i, k) is at _inputA[i + k*_m].
-                              __m512d a_0_vec = _mm512_set1_pd(_inputA[i_micro + 0 + inner_k * _m]);
-                              __m512d a_1_vec = _mm512_set1_pd(_inputA[i_micro + 1 + inner_k * _m]);
-                              __m512d a_2_vec = _mm512_set1_pd(_inputA[i_micro + 2 + inner_k * _m]);
-                              __m512d a_3_vec = _mm512_set1_pd(_inputA[i_micro + 3 + inner_k * _m]);
+        pack_A(ic, pc, innerM, innerK, A_packed, _m, &_inputA[0]);
 
-                              // Perform 4 Fused Multiply-Add operations.
-                              // This is the core computation: C += A * B
-                              c_0j = _mm512_fmadd_pd(a_0_vec, b_vec, c_0j);
-                              c_1j = _mm512_fmadd_pd(a_1_vec, b_vec, c_1j);
-                              c_2j = _mm512_fmadd_pd(a_2_vec, b_vec, c_2j);
-                              c_3j = _mm512_fmadd_pd(a_3_vec, b_vec, c_3j);
-                             
-                          }
-                           _mm512_store_pd(&_outputC[i_micro + 0 + j_micro * _m], c_0j);
-                            _mm512_store_pd(&_outputC[i_micro + 1 + j_micro * _m], c_1j);
-                            _mm512_store_pd(&_outputC[i_micro + 2 + j_micro * _m], c_2j);
-                            _mm512_store_pd(&_outputC[i_micro + 3 + j_micro * _m], c_3j);
-                        }
-                    }
-                }
-            }
-        }*/
-  /*int block_size = 32;
-  int tile_size = 8;
+        for (int jr = 0; jr < innerN; jr += nr) {
+          for (int ir = 0; ir < innerM; ir += mr) {
+            
+            double* a_micro_ptr = &A_packed[ (ir / mr) * innerK * mr ];
+            double* b_micro_ptr = &B_packed[ (jr / nr) * innerK * nr ];
+            double* c_micro_ptr = &_outputC[ jc * this->_m + ic + ir + jr * this->_m ];
 
-  for (int block_k = 0; block_k < _k; block_k += block_size) {
-    for (int block_n = 0; block_n < _n; block_n += block_size) {
-      for (int block_m = 0; block_m < _m; block_m += block_size) {
-        int k_end = std::min(block_k + block_size, _k);
-        int n_end = std::min(block_n + block_size, _n);
-        int m_end = std::min(block_m + block_size, _m);
-
-        for (int j = block_n; j < n_end; j += tile_size) {
-          for (int i = block_m; i < m_end; i += tile_size) {
-            __m512d c[tile_size];
-            for (int iter = 0; iter < tile_size; ++iter)
-              c[iter] = _mm512_load_pd(&_outputC[i + (j + iter) * _m]);
-
-            for (int entry = block_k; entry < k_end; ++entry) {
-              __m512d a_vec = _m512d_load_pd(&_inputA[i + entry * _m]);
-
-              __m512d b0 = _mm512_set1_pd(_inputB[entry + (j + 0) * _k]);
-              __m512d b1 = _mm512_set1_pd(_inputB[entry + (j + 1) * _k]);
-              __m512d b2 = _mm512_set1_pd(_inputB[entry + (j + 2) * _k]);
-              __m512d b3 = _mm512_set1_pd(_inputB[entry + (j + 3) * _k]);
-              __m512d b4 = _mm512_set1_pd(_inputB[entry + (j + 4) * _k]);
-              __m512d b5 = _mm512_set1_pd(_inputB[entry + (j + 5) * _k]);
-              __m512d b6 = _mm512_set1_pd(_inputB[entry + (j + 6) * _k]);
-              __m512d b7 = _mm512_set1_pd(_inputB[entry + (j + 7) * _k]);
-
-              c[0] = _mm512_fmadd_pd(a_vec, b0, c[0]);
-              c[1] = _mm512_fmadd_pd(a_vec, b1, c[1]);
-              c[2] = _mm512_fmadd_pd(a_vec, b2, c[2]);
-              c[3] = _mm512_fmadd_pd(a_vec, b3, c[3]);
-              c[4] = _mm512_fmadd_pd(a_vec, b4, c[4]);
-              c[5] = _mm512_fmadd_pd(a_vec, b5, c[5]);
-              c[6] = _mm512_fmadd_pd(a_vec, b6, c[6]);
-              c[7] = _mm512_fmadd_pd(a_vec, b7, c[7]);
-            }
-            for (int iter = 0; iter < tile_size; ++iter)
-              _mm512_store_pd(&_outputC[i + (j + iter) * _m], c[iter]);
+            gebp(innerK, a_micro_ptr, b_micro_ptr, c_micro_ptr);
           }
         }
       }
     }
-  }*/
-    // Rough code for avx512
-    // for(int b_x = 0; b_x < _n; b_x+=8){
-    //   for(int a_y = 0; a_y < _m; a_y+=8){
-    //     __m512d c[8];
-    //     for (int iter = 0; iter < 8; ++iter)
-    //       c[iter] = _mm512_load_pd(&_outputC[a_y + (b_x + iter) * _m]);
-    //
-    //     for (int a_x = 0; a_x < _k; ++a_x) {
-    //       __m512d a_vec = _mm512_load_pd(&_inputA[a_y + a_x * _m]);
-    //
-    //       __m512d b0 = _mm512_set1_pd(_inputB[a_x + (b_x + 0) * k]);
-    //       __m512d b1 = _mm512_set1_pd(_inputB[a_x + (b_x + 1) * k]);
-    //       __m512d b2 = _mm512_set1_pd(_inputB[a_x + (b_x + 2) * k]);
-    //       __m512d b3 = _mm512_set1_pd(_inputB[a_x + (b_x + 3) * k]);
-    //       __m512d b4 = _mm512_set1_pd(_inputB[a_x + (b_x + 4) * k]);
-    //       __m512d b5 = _mm512_set1_pd(_inputB[a_x + (b_x + 5) * k]);
-    //       __m512d b6 = _mm512_set1_pd(_inputB[a_x + (b_x + 6) * k]);
-    //       __m512d b7 = _mm512_set1_pd(_inputB[a_x + (b_x + 7) * k]);
-    //
-    //       c[0] = _mm512_fmadd_pd(a_vec, b0, c[0]);
-    //       c[1] = _mm512_fmadd_pd(a_vec, b1, c[1]);
-    //       c[2] = _mm512_fmadd_pd(a_vec, b2, c[2]);
-    //       c[3] = _mm512_fmadd_pd(a_vec, b3, c[3]);
-    //       c[4] = _mm512_fmadd_pd(a_vec, b4, c[4]);
-    //       c[5] = _mm512_fmadd_pd(a_vec, b5, c[5]);
-    //       c[6] = _mm512_fmadd_pd(a_vec, b6, c[6]);
-    //       c[7] = _mm512_fmadd_pd(a_vec, b7, c[7]);
-    //     }
-    //
-    //     for (int iter = 0; iter < 8; ++iter)
-    //       _mm512_store_pd(&_outputC[a_y + (b_x + iter) * _m], c[iter]);
-    //   }
-    // }
-    
-    // Rough code for avx2
-    /*for(int sn = 0; sn < _n; sn += 16)
-    for(int sm = 0; sm < _m; sm += 16)
-    for(int sk = 0; sk < _k; sk += 16)
-    {
-  
-    for(int b_x = sn; b_x < sn+16; b_x += 4){
-      for(int a_y = sm; a_y < sm+16; a_y += 4){
-        __m256d c[4];
-        for(int iter = 0; iter < 4; iter++)
-          c[iter] = _mm256_load_pd(&_outputC[a_y + (b_x + iter) * _m]);
+  }
 
-        for(int a_x = sk; a_x < sk+16; a_x++){
-          __m256d a_vec = _mm256_load_pd(&_inputA[a_y + a_x * _m]);
-
-          __m256d b0 = _mm256_set1_pd(_inputB[a_x + (b_x + 0) * _k]);
-          __m256d b1 = _mm256_set1_pd(_inputB[a_x + (b_x + 1) * _k]);
-          __m256d b2 = _mm256_set1_pd(_inputB[a_x + (b_x + 2) * _k]);
-          __m256d b3 = _mm256_set1_pd(_inputB[a_x + (b_x + 3) * _k]);
-
-          c[0] = _mm256_fmadd_pd(a_vec, b0, c[0]);
-          c[1] = _mm256_fmadd_pd(a_vec, b1, c[1]);
-          c[2] = _mm256_fmadd_pd(a_vec, b2, c[2]);
-          c[3] = _mm256_fmadd_pd(a_vec, b3, c[3]);
-        }
-        for(int iter = 0; iter < 4; iter++){
-          _mm256_store_pd(&_outputC[a_y + (b_x + iter) * _m], c[iter]);
-        }
-      }
-    }
-
-    }*/
-
-    return this->_outputC;
+  return this->_outputC;
 }
 
 template <>

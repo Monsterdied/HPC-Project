@@ -96,6 +96,54 @@ namespace conv {
     }
 
     void apply_asm(ImageRGB &input, const GaussianFilter &filter, ImageRGB &output, const size_t &repetitions) {
-        throw std::runtime_error("Assembly Version has not been implemented yet!");
+        if (input != output) {
+            throw std::invalid_argument("Input and output dimensions do not match");
+        }
+        const float *i_channels[ImageRGB::NUMBER_CHANNELS] = {input.get_red_data(), input.get_green_data(),
+                                                              input.get_blue_data()};
+        float *o_channels[ImageRGB::NUMBER_CHANNELS] = {output.get_red_data(), output.get_green_data(),
+                                                        output.get_blue_data()};
+        const float *filter_data = filter.get_data();
+
+        const int k_half_width = filter.get_half_width();
+        const int k_half_height = filter.get_half_height();
+
+        const auto start = std::chrono::high_resolution_clock::now();
+        for (size_t repeat = 0; repeat < repetitions; ++repeat) {
+            for (size_t channel = 0; channel < ImageRGB::NUMBER_CHANNELS; ++channel) {
+                for (size_t y = 0; y < input.get_height(); ++y) {
+                    for (size_t x = 0; x < input.get_width(); x += 8) {
+
+                        //float value = 0.0f;
+                        __m256 result;
+                        asm("vxorps %0, %0, %0" : "=x"(result));
+
+                        for (int yy = -k_half_height; yy <= k_half_height; ++yy) {
+                            for (int xx = -k_half_width; xx <= k_half_width; ++xx) {
+                                float coeff_single = filter_data[filter.get_rel_index(xx, yy)];
+                                __m256 coeff;
+                                asm("vbroadcastss %1, %0" : "=x"(coeff) : "m"(coeff_single));
+
+                                const float *input_ptr = &i_channels[channel][input.get_index(x + xx, y + yy)];
+
+                                __m256 input_simd;
+                                asm("vmovups %1, %0" : "=x"(input_simd) : "m"(*input_ptr));
+                                asm("vfmadd231ps %1, %2, %0": "+x"(result): "x"(input_simd), "x"(coeff));
+
+                                //value += (i_channels[channel][input.get_index(x + xx, y + yy)] *
+                                //          filter_data[filter.get_rel_index(xx, yy)]);
+                            }
+                        }
+
+                        float *output_ptr = &o_channels[channel][output.get_index(x, y)];
+                        asm volatile("vmovups %1, %0" : "=m"(*output_ptr) : "x"(result));
+                        //o_channels[channel][output.get_index(x, y)] = value;
+                    }
+                }
+            }
+        }
+        const auto end = std::chrono::high_resolution_clock::now();
+        const std::chrono::duration<double> elapse_time = end - start;
+        LOG_INFO("Time spent in Computation Kernel: {} sec", elapse_time.count());
     }
 } // namespace conv

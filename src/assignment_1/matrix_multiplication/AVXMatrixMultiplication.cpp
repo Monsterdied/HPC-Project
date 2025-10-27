@@ -21,6 +21,9 @@ void print256_pd(__m256d var){
 template <>
 void AVXMatrixMultiplication<double>::gebp(int innerK, double* innerA, double* innerB, double* innerC) {
   __m512d c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15;
+  __builtin_assume_aligned(innerA, 64);
+  __builtin_assume_aligned(innerB, 64);
+  __builtin_assume_aligned(innerC, 64);
 
   c0 = _mm512_setzero_pd(); c1 = _mm512_setzero_pd(); c2 = _mm512_setzero_pd(); c3 = _mm512_setzero_pd();
   c4 = _mm512_setzero_pd(); c5 = _mm512_setzero_pd(); c6 = _mm512_setzero_pd(); c7 = _mm512_setzero_pd();
@@ -116,6 +119,8 @@ void AVXMatrixMultiplication<double>::gebp(int innerK, double* innerA, double* i
 }
 
 void pack_A(int ic, int pc, int innerM, int innerK, double* A_packed, int lda, double* A) {
+    __builtin_assume_aligned(A_packed, 64);
+    __builtin_assume_aligned(A, 64);
     const int mr = 16;       
     double* pack_ptr = A_packed;
 
@@ -132,6 +137,8 @@ void pack_A(int ic, int pc, int innerM, int innerK, double* A_packed, int lda, d
 }
 
 void pack_B(int jc, int pc, int innerN, int innerK, double* B_packed, int ldb, double* B) {
+    __builtin_assume_aligned(B_packed, 64);
+    __builtin_assume_aligned(B, 64);
     const int nr = 8;
     double* pack_ptr = B_packed;
 

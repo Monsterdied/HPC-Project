@@ -3,7 +3,7 @@
 # @remark This file is part of the HPC Lab at the Chair of Scientific Computing, Technical University of Munich.
 
 cmake_minimum_required(VERSION 3.20)
-project(HPCLab VERSION 1.0 LANGUAGES CXX)
+project(HPCLab_Group2 VERSION 1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 # Avoid standard decay
@@ -39,6 +39,9 @@ endif()
 add_compile_definitions(SPDLOG_ACTIVE_LEVEL=${HPCLab_LOGGING_LEVEL_INDEX})
 message(STATUS "HPCLab: Logging level set to ${HPCLab_LOGGING_LEVEL} (=${HPCLab_LOGGING_LEVEL_INDEX})")
 
+# add_compile_options(-fsanitize=address)
+# add_link_options(-fsanitize=address)
+
 #######################################################
 # Project Specific Options
 #######################################################
@@ -57,6 +60,7 @@ option(HPCLab_ASSIGNMENT_1_GRAPHICS "Enable rendering of images. Requires Qt5Bas
 # Appends the the module path to contain additional CMake modules for this project
 # and include everything necessary
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
+
 
 # CMake file to setup Google Benchmark Library
 include(gbench)

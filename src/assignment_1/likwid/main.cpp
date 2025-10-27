@@ -10,6 +10,8 @@
 #include <random>
 #include <vector>
 #include "common/Logger.h"
+// #include <likwid-marker.h>
+#include <likwid.h>
 
 /**
  * @class RigidBody
@@ -59,9 +61,11 @@ std::mt19937 RigidBody::gen(std::random_device{}());
  * @param bodies Vector of RigidBody objects.
  */
 void gravity(const double dt, std::vector<RigidBody> &bodies) {
+    LIKWID_MARKER_START("Gravity");
     for (auto &b : bodies) {
         b.move(0.0, 0.0, 0.5 * 9.81 * dt * dt);
     }
+    LIKWID_MARKER_STOP("Gravity");
 }
 
 int main(int argc, char *argv[]) {
@@ -70,6 +74,10 @@ int main(int argc, char *argv[]) {
         LOG_ERROR("Usage: {} <NumParticles> <numIterations>", argv[0]);
         return 1;
     }
+
+    LIKWID_MARKER_INIT;
+    LIKWID_MARKER_THREADINIT;
+    LIKWID_MARKER_REGISTER("Gravity");
 
     size_t numParticles, numIterations;
     try {
@@ -97,6 +105,8 @@ int main(int argc, char *argv[]) {
     // Output
     LOG_INFO("Simulation time: {} s", elapsedSeconds);
     LOG_INFO("Bandwidth      : {} MB/s", numIterations * numParticles * sizeof(double) * 1e-6 / elapsedSeconds);
+
+    LIKWID_MARKER_CLOSE;
 
     return 0;
 }

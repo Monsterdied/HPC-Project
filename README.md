@@ -1,3 +1,22 @@
+# BUILD INSTRUCTIONS FOR TAs
+Make sure both a recent gcc version and the likwid module are loaded!! <br>
+Then, in the repository root do the following:
+```
+mkdir build
+cd build
+cmake .. -DHPCLab_BUILD_ASSIGNMENT_1=ON -DHPCLab_BUILD_TESTS=ON
+cmake --build . -j 4
+```
+Now the scripts in SLURM-JOB-SCRIPTS can be used to run the exercise code. It would
+be nice if you can change the mail though :P
+
+| Script            | Purpose   |
+|-------------------|-----------|
+| conv.slurm        | Run the convolution program|  
+| dgemm.slurm       | Run benchmark of the dgemm algorithm|
+| dgemm-likwid.slurm| Run dgemm algorithm for double 1024 and perform likwid profiling|
+| likwid.slurm      | Run the "game" and perform likwid profiling|
+
 # Master Practical Course High-Performance Computing
 
 This is the repository for the course:

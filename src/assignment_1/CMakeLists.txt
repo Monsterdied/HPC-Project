@@ -53,12 +53,12 @@ file(COPY "${PROJECT_SOURCE_DIR}/resources/input.bmp" DESTINATION "${CMAKE_CURRE
 ####################################################################################
 # Exercise 4 - The perfect DGEMM micro-kernel
 ####################################################################################
+
 find_path(LIKWID_INCLUDE_DIR likwid-marker.h)
 find_library(LIKWID_LIBRARY likwid)
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 add_definitions(-DLIKWID_PERFMON)
-
 
 add_executable(assignment_1_matrixMul matrix_multiplication/main.cpp)
 target_include_directories(assignment_1_matrixMul PRIVATE ${LIKWID_INCLUDE_DIR})

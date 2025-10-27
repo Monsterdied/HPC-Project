@@ -14,6 +14,7 @@
 
 #include "common/AlignedAllocator.h"
 #include "common/ContainerUtility.h"
+#include <likwid.h>
 
 /**
  * @class MatrixMultiplication

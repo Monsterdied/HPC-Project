@@ -98,7 +98,19 @@ apt install qtbase5-dev
 
 ### Assignment 2
 
-Soon :)
+- All exercises of Assignment 2 require `OpenMP`. GNU's `gcc` compiler comes equipped with OpenMP.
+  In case of LLVM's `clang`, you need to install
+
+```bash
+apt install libomp-dev
+```
+
+- You can find helpful advice in the [OpenMP cheatsheet](https://www.openmp.org/wp-content/uploads/OpenMPRefCard-5.1-web.pdf)
+  and the paper [Anatomy of high-performance matrix multiplication by Goto et al.](https://doi.org/10.1145/1356052.1356053)
+- The MatrixMultiplication Task build upon your results of Assignment 1.
+  Hence, you require an `x86_64` architecture-based CPU with the `AVX` vector instructions.
+- Shared Memory $\pi$ calculation and quicksort are fully standalone
+
 
 ### Assignment 3
 

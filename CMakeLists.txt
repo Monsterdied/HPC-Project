@@ -3,7 +3,7 @@
 # @remark This file is part of the HPC Lab at the Chair of Scientific Computing, Technical University of Munich.
 
 cmake_minimum_required(VERSION 3.20)
-project(HPCLab_Group2 VERSION 1.0 LANGUAGES CXX)
+project(HPCLab VERSION 1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 # Avoid standard decay

@@ -8,7 +8,6 @@
  */
 
 #include "AVXMatrixMultiplication.h"
-//#include <//likwid.h>
 #include <iostream>
 
 void print256_pd(__m256d var){

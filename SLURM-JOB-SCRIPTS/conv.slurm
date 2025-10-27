@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH -J hpcdgemm
+#SBATCH -J hpcconv
 #SBATCH -D ./
 #SBATCH -o ./%x.%j.%N.out
 #SBATCH -e ./%x.%j.%N.err

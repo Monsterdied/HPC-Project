@@ -8,7 +8,6 @@
 
 #include "HPCMath.h"
 
-const double N = 1000; // Precision
 
 namespace hpc {
 
@@ -17,22 +16,34 @@ namespace hpc {
     }
 
     double parallel::atanCritical(double x) {
-        // TODO: Implement the atan using OpenMP Critical
-        // throw std::runtime_error("TODO: Your task :)");
-        return 0.0;
+      double h = x/n;
+      double half_h = h/2.0;
+      double result = 0.0;
+      #pragma omp parallel for shared(result)
+      for(int i = 0; i < n; i++){
+        double bar = detail::phi(h * i + half_h) * h;
+        #pragma omp critical
+        result += bar;
+      }
+      return result;
     }
 
     double parallel::atanReduction(double x) {
-        // TODO: Implement the atan using an OpenMP Reduction
-        // throw std::runtime_error("TODO: Your task :)");
-        return 0.0;
+      double h = x/n;
+      double half_h = h/2.0;
+      double result = 0.0;
+      #pragma omp parallel for reduction(+:result)
+      for(int i = 0; i < n; i++){
+        result += detail::phi(h * i + half_h) * h;
+      }
+      return result;
     }
 
     double serial::atan(double x) {
-      double h = x/N;
+      double h = x/n;
       double half_h = h/2.0;
       double result = 0.0;
-      for(int i = 0; i < N; i++){
+      for(int i = 0; i < n; i++){
         result += detail::phi(h * i + half_h) * h;
       }
       return result;

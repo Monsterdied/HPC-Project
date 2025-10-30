@@ -10,6 +10,7 @@
 #include <functional>
 #include <stdexcept>
 #include "omp.h"
+#include <stdexcept>
 
 namespace hpc {
 

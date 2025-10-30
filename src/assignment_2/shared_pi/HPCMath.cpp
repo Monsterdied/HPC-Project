@@ -18,20 +18,22 @@ namespace hpc {
 
     double parallel::atanCritical(double x) {
         // TODO: Implement the atan using OpenMP Critical
-        throw std::runtime_error("TODO: Your task :)");
+        // throw std::runtime_error("TODO: Your task :)");
+        return 0.0;
     }
 
     double parallel::atanReduction(double x) {
         // TODO: Implement the atan using an OpenMP Reduction
-        throw std::runtime_error("TODO: Your task :)");
+        // throw std::runtime_error("TODO: Your task :)");
+        return 0.0;
     }
 
     double serial::atan(double x) {
-      double h = 1.0/N;
+      double h = x/N;
       double half_h = h/2.0;
       double result = 0.0;
       for(int i = 0; i < N; i++){
-        result += detail::phi(i/N + half_h) * h;
+        result += detail::phi(h * i + half_h) * h;
       }
       return result;
     }

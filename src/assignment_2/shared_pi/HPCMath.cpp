@@ -8,11 +8,12 @@
 
 #include "HPCMath.h"
 
+const double N = 1000; // Precision
+
 namespace hpc {
 
     double detail::phi(const double x) {
-        // TODO: Implement as you probably want to use this within your atan function
-        throw std::runtime_error("TODO: Your task :)");
+      return 1.0 / (1.0 + x * x);
     }
 
     double parallel::atanCritical(double x) {
@@ -26,12 +27,16 @@ namespace hpc {
     }
 
     double serial::atan(double x) {
-        // TODO: Implement the atan using Serial Execution
-        throw std::runtime_error("TODO: Your task :)");
+      double h = 1.0/N;
+      double half_h = h/2.0;
+      double result = 0.0;
+      for(int i = 0; i < N; i++){
+        result += detail::phi(i/N + half_h) * h;
+      }
+      return result;
     }
 
     double pi(const std::function<double(double)> &atan) {
-        //TODO: Implement a function approximating PI using your arctan function
-        throw std::runtime_error("TODO: Your task :)");
+      return 4*atan(1);
     }
 } // namespace hpc

@@ -9,6 +9,7 @@
 #pragma once
 #include <functional>
 #include "omp.h"
+#include <stdexcept>
 
 namespace hpc {
 

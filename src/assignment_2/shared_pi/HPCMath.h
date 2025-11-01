@@ -16,7 +16,8 @@ namespace hpc {
     /**
      * Number of sub-intervals to discretize.
      */
-    constexpr size_t n = 1e6;
+    // constexpr size_t n = 1e6;
+    extern int n;
 
     /**
      * Internal Implementation Details

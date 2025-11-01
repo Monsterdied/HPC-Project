@@ -19,12 +19,17 @@
  * For sufficient workload, it should be faster than the serial implementation.
  */
 void benchmark_HPC_Parallel_Critical(benchmark::State &state) {
+    const int precision = state.range(0);
+    hpc::n = precision;
     for (auto _ : state) {
         auto pi = hpc::pi(hpc::parallel::atanCritical);
         benchmark::DoNotOptimize(pi);
     }
 }
-BENCHMARK(benchmark_HPC_Parallel_Critical);
+BENCHMARK(benchmark_HPC_Parallel_Critical)
+  ->Name("Pi-ParallelCritical")
+  ->RangeMultiplier(10)
+  ->Range(1e2, 1e10);
 
 /**
  * @brief Benchmark function for measuring the performance of parallel computation of π (pi).
@@ -35,12 +40,17 @@ BENCHMARK(benchmark_HPC_Parallel_Critical);
  * For sufficient workload, it should be faster than the serial implementation.
  */
 void benchmark_HPC_Parallel_Reduction(benchmark::State &state) {
+    const int precision = state.range(0);
+    hpc::n = precision;
     for (auto _ : state) {
         auto pi = hpc::pi(hpc::parallel::atanReduction);
         benchmark::DoNotOptimize(pi);
     }
 }
-BENCHMARK(benchmark_HPC_Parallel_Reduction);
+BENCHMARK(benchmark_HPC_Parallel_Reduction)
+  ->Name("Pi-ParallelReduction")
+  ->RangeMultiplier(10)
+  ->Range(1e2, 1e10);
 
 /**
  * @brief Benchmark function for measuring the performance of serial computation of π (pi).
@@ -50,12 +60,17 @@ BENCHMARK(benchmark_HPC_Parallel_Reduction);
  * This is a serial numerical integration. It should be the slowest.
  */
 void benchmark_HPC_Serial(benchmark::State &state) {
+    const int precision = state.range(0);
+    hpc::n = precision;
     for (auto _ : state) {
         auto pi = hpc::pi(hpc::serial::atan);
         benchmark::DoNotOptimize(pi);
     }
 }
-BENCHMARK(benchmark_HPC_Serial);
+BENCHMARK(benchmark_HPC_Serial)
+  ->Name("Pi-Serial")
+  ->RangeMultiplier(10)
+  ->Range(1e2, 1e10);
 
 /**
  * @brief Benchmark function for measuring the performance of standard library computation of π (pi).
@@ -66,11 +81,11 @@ BENCHMARK(benchmark_HPC_Serial);
  * @note The standard library does not require numerical integration. Should be by orders of several magnitudes faster
  * than the above two implementations.
  */
-void benchmark_Cstd(benchmark::State &state) {
-    const auto atan = [](const double x) { return std::atan(x); };
-    for (auto _ : state) {
-        double pi = hpc::pi(atan);
-        benchmark::DoNotOptimize(pi);
-    }
-}
-BENCHMARK(benchmark_Cstd);
+// void benchmark_Cstd(benchmark::State &state) {
+//     const auto atan = [](const double x) { return std::atan(x); };
+//     for (auto _ : state) {
+//         double pi = hpc::pi(atan);
+//         benchmark::DoNotOptimize(pi);
+//     }
+// }
+// BENCHMARK(benchmark_Cstd);

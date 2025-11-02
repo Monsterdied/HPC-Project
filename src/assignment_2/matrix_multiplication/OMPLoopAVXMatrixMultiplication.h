@@ -24,11 +24,26 @@
  */
 class OMPLoopAVXMatrixMultiplication final : public MatrixMultiplication<double, 32> {
 
-    // TODO: Add new members
+private:
+    size_t mc = 256; // Rows of block of A and C
+    size_t kc = 128; // Columns of block of A and rows of block of B
+    size_t nr = 256; // Columns of block of B and C
+    size_t kernel_rows = 16;
+    size_t kernel_cols = 8;
+
+    size_t jc, pc, ic, clamped_mc, clamped_nr, clamped_kc; //iterators
+
+    double *A_packed, *B_packed;
 
 public:
     // TODO: You probably want to define a custom constructor for panel/ block size, as well as
     //  to hand over number of threads and number of teams
+    OMPLoopAVXMatrixMultiplication(const int size, const int g, const int p, const int s ,const unsigned int seed = 42u)
+        : MatrixMultiplication(size, seed){}
+    using MatrixMultiplication<double, 32>::MatrixMultiplication;
+
+
+
 
     /**
      * @brief Overloaded operator() to perform matrix multiplication.
@@ -82,4 +97,6 @@ private:
      * @param aPackIndex Index for the packed A matrix.
      */
     void packA(const double *A, size_t aPackIndex);
+
+    void packB(const double *B, size_t bPackIndex);
 };

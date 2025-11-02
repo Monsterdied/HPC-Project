@@ -39,19 +39,19 @@ TEST_P(OMPAVXMatrixMultiplicationTest, Compare_Standard_And_OMP_SIMD_LoopBased) 
     // Initialize standard and SIMD matrix multiplication instances
     MatrixMultiplication<double> standardMatMul{s, SEED};
     OMPLoopAVXMatrixMultiplication ompLoopMatMul{s, 256, 128, 256, 2, 2, SEED};
-    //OMPTaskAVXMatrixMultiplication ompTaskMatMul{s, 256, 128, 256, 2, 2, SEED};
+    OMPTaskAVXMatrixMultiplication ompTaskMatMul{s, 256, 128, 256, 2, 2, SEED};
 
     // Perform matrix multiplications
     auto standardResult = standardMatMul();
     auto ompLoopResult = ompLoopMatMul();
-    //auto ompTaskResult = ompTaskMatMul();
+    auto ompTaskResult = ompTaskMatMul();
 
     // Assert that the sizes of the results are the same
     ASSERT_EQ(standardResult.size(), ompLoopResult.size()) << "Result matrices have different sizes";
 
     // Assert that the contents of the results are the same
     EXPECT_THAT(ompLoopResult, Pointwise(DoubleNear(TEST_EPSILON), standardResult));
-    //EXPECT_THAT(ompTaskResult, Pointwise(DoubleNear(TEST_EPSILON), standardResult));
+    EXPECT_THAT(ompTaskResult, Pointwise(DoubleNear(TEST_EPSILON), standardResult));
 #else
     GTEST_SKIP() << "SIMD implementation not applicable for non-x86-based architecture!";
 #endif

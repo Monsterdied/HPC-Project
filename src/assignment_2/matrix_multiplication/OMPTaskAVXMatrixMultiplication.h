@@ -30,7 +30,7 @@ public:
     // TODO: You probably want to define a custom constructor for panel/ block size, as well as
     //  to hand over number of threads and number of teams
     // using MatrixMultiplication<double, 32>::MatrixMultiplication;
-    OMPTaskAVXMatrixMultiplication(const int size, const int g, const int p, const int s ,const unsigned int seed = 42u)
+    OMPTaskAVXMatrixMultiplication(const int size, const int mc, const int kc, const int nr, const int numTeams, const int threadsPerTeam, const unsigned int seed = 42u)
         : MatrixMultiplication(size, seed){}
     using MatrixMultiplication<double, 32>::MatrixMultiplication;
 

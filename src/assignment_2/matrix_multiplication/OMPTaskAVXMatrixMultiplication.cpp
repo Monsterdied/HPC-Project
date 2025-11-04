@@ -164,14 +164,14 @@ void OMPTaskAVXMatrixMultiplication::packA(const double *A, double *A_packed, si
 void OMPTaskAVXMatrixMultiplication::packB(const double *B, size_t clamped_nr, size_t clamped_kc, size_t jc, size_t pc, size_t bPackIndex) {
     double* pack_ptr = B_packed;
 
-    for (int j = 0; j < clamped_nr; j += nr) {
+    for (int j = 0; j < clamped_nr; j += kernel_cols) {
         
         for (int k = 0; k < clamped_kc; ++k) {
             
             const double* source_ptr = &B[ (jc + j) * _k + (pc + k) ];
             
             // maybe unroll this
-            for (int j_inner = 0; j_inner < nr; ++j_inner) {
+            for (int j_inner = 0; j_inner < kernel_cols; ++j_inner) {
                 *pack_ptr = source_ptr[j_inner * _k];
                 pack_ptr++;
             }
@@ -188,7 +188,7 @@ void OMPTaskAVXMatrixMultiplication::gebb(const double *A, const double *B, doub
     #pragma omp taskgroup
     {
         #pragma omp taskloop
-        for (size_t j = 0; j < clamped_nr; j += nr) {
+        for (size_t j = 0; j < clamped_nr; j += kernel_cols) {
             for (size_t i = 0; i < clamped_mc; i += mr) {
 
                 double* a_micro_ptr = &A_packed_team[ i * clamped_kc ];

@@ -28,8 +28,8 @@ private:
     size_t mc = 256; // Rows of block of A and C
     size_t kc = 128; // Columns of block of A and rows of block of B
     size_t nr = 256; // Columns of block of B and C
-    size_t kernel_rows = 16;
-    size_t kernel_cols = 8;
+    size_t mr = 16;
+    size_t nr = 8;
 
     double *B_packed;
 

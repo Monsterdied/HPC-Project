@@ -116,56 +116,56 @@ MatrixMultiplication<double, 32>::vector_type OMPLoopAVXMatrixMultiplication::op
 }
 
 void OMPLoopAVXMatrixMultiplication::gemm(const double *A, const double *B) {
-    B_packed = (double *)std::aligned_alloc(64, kc * nr * sizeof(double));
+    B_packed = (double *)std::aligned_alloc(64, kc * nc * sizeof(double));
 
-    for (size_t jc = 0; jc < this->_n; jc += nr) {
-        size_t clamped_nr = std::min(nr, this->_n - jc);
+    for (size_t jc = 0; jc < this->_n; jc += nc) {
+        size_t clamped_nc = std::min(nc, this->_n - jc);
         for (size_t pc = 0; pc < this->_k; pc += kc) {
             size_t clamped_kc = std::min(kc, this->_k - pc);
-            gepp(A, B, jc, pc, clamped_nr, clamped_kc);
+            gepp(A, B, jc, pc, clamped_nc, clamped_kc);
         }
     }
 
     std::free(B_packed);
 }
-void OMPLoopAVXMatrixMultiplication::gepp(const double *A, const double *B, size_t jc, size_t pc, size_t clamped_nr, size_t clamped_kc) {
+void OMPLoopAVXMatrixMultiplication::gepp(const double *A, const double *B, size_t jc, size_t pc, size_t clamped_nc, size_t clamped_kc) {
     
-    packB(B, clamped_nr, clamped_kc, jc, pc, 0);
+    packB(B, clamped_nc, clamped_kc, jc, pc, 0);
 
     #pragma omp parallel for num_threads(_numTeams)
     for (size_t ic = 0; ic < this->_m; ic += mc) {
         size_t clamped_mc = std::min(mc, this->_m - ic);
-        gebb(A, B_packed, _outputC.data(), jc, pc, ic, clamped_mc, clamped_nr, clamped_kc);
+        gebb(A, B_packed, _outputC.data(), jc, pc, ic, clamped_mc, clamped_nc, clamped_kc);
     }
 }    
 
 void OMPLoopAVXMatrixMultiplication::packA(const double *A, double *A_packed, size_t clamped_mc, size_t clamped_kc, size_t pc, size_t ic, size_t aPackIndex) {
     double* pack_ptr = A_packed;
 
-    for (int i = 0; i < clamped_mc; i += kernel_rows) {
+    for (int i = 0; i < clamped_mc; i += mr) {
         
         for (int k = 0; k < clamped_kc; ++k) {
             
             const double* source_ptr = &A[ (pc + k) * _m + (ic + i) ];
 
-            std::memcpy(pack_ptr, source_ptr, kernel_rows * sizeof(double));
-            pack_ptr += kernel_rows;
+            std::memcpy(pack_ptr, source_ptr, mr * sizeof(double));
+            pack_ptr += mr;
         }
     }
 
 }
 
-void OMPLoopAVXMatrixMultiplication::packB(const double *B, size_t clamped_nr, size_t clamped_kc, size_t jc, size_t pc, size_t bPackIndex) {
+void OMPLoopAVXMatrixMultiplication::packB(const double *B, size_t clamped_nc, size_t clamped_kc, size_t jc, size_t pc, size_t bPackIndex) {
     double* pack_ptr = B_packed;
 
-    for (int j = 0; j < clamped_nr; j += kernel_cols) {
+    for (int j = 0; j < clamped_nc; j += nr) {
         
         for (int k = 0; k < clamped_kc; ++k) {
             
             const double* source_ptr = &B[ (jc + j) * _k + (pc + k) ];
             
             // maybe unroll this
-            for (int j_inner = 0; j_inner < kernel_cols; ++j_inner) {
+            for (int j_inner = 0; j_inner < nr; ++j_inner) {
                 *pack_ptr = source_ptr[j_inner * _k];
                 pack_ptr++;
             }
@@ -174,14 +174,14 @@ void OMPLoopAVXMatrixMultiplication::packB(const double *B, size_t clamped_nr, s
     }
 }
 
-void OMPLoopAVXMatrixMultiplication::gebb(const double *A, const double *B, double *C, size_t jc, size_t pc, size_t ic, size_t clamped_mc, size_t clamped_nr, size_t clamped_kc) {
+void OMPLoopAVXMatrixMultiplication::gebb(const double *A, const double *B, double *C, size_t jc, size_t pc, size_t ic, size_t clamped_mc, size_t clamped_nc, size_t clamped_kc) {
     double *A_packed_team = (double *)std::aligned_alloc(64, mc * kc * sizeof(double));
 
     packA(A, A_packed_team, clamped_mc, clamped_kc, pc, ic, 0);
     
     #pragma omp parallel for num_threads(_threadsPerTeam)
-    for (size_t j = 0; j < clamped_nr; j += kernel_cols) {
-        for (size_t i = 0; i < clamped_mc; i += kernel_rows) {
+    for (size_t j = 0; j < clamped_nc; j += nr) {
+        for (size_t i = 0; i < clamped_mc; i += mr) {
 
             double* a_micro_ptr = &A_packed_team[ i * clamped_kc ];
             double* b_micro_ptr = &B_packed[ j * clamped_kc ];

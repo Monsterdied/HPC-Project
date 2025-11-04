@@ -36,7 +36,7 @@ void benchmarkMatMul(benchmark::State &state) {
         matMul = std::make_unique<MatrixMultiplicationType>(size, SEED);
     } else {
         // TODO: Adapt these parameters according to your machine (TRY OUT! - There is no single solution)
-        matMul = std::make_unique<MatrixMultiplicationType>(size, 256, 128, 256, 2, 2, SEED);
+        matMul = std::make_unique<MatrixMultiplicationType>(size, 688, 192, size, 1, 1, SEED);
     }
 
     for (auto _ : state) {

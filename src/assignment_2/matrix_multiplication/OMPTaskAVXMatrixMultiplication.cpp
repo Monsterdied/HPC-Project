@@ -110,20 +110,20 @@ void kernelt(int innerK, double* innerA, double* innerB, double* innerC, int _m)
 }
 
 MatrixMultiplication<double, 32>::vector_type OMPTaskAVXMatrixMultiplication::operator()() {
-    omp_set_nested(1);
+    omp_set_max_active_levels(2);
     gemm(_inputA.data(), _inputB.data());
     return _outputC;
 }
 
 void OMPTaskAVXMatrixMultiplication::gemm(const double *A, const double *B) {
-    B_packed = (double *)std::aligned_alloc(64, kc * nr * sizeof(double));
+    B_packed = (double *)std::aligned_alloc(64, kc * nc * sizeof(double));
 
     #pragma omp parallel
     {
         #pragma omp single
         {
-            for (size_t jc = 0; jc < this->_n; jc += nr) {
-                size_t clamped_nr = std::min(nr, this->_n - jc);
+            for (size_t jc = 0; jc < this->_n; jc += nc) {
+                size_t clamped_nr = std::min(nc, this->_n - jc);
                 for (size_t pc = 0; pc < this->_k; pc += kc) {
                     size_t clamped_kc = std::min(kc, this->_k - pc);
                     gepp(A, B, jc, pc, clamped_nr, clamped_kc);
@@ -138,7 +138,7 @@ void OMPTaskAVXMatrixMultiplication::gepp(const double *A, const double *B, size
     
     packB(B, clamped_nr, clamped_kc, jc, pc, 0);
 
-    #pragma omp taskloop
+    #pragma omp taskloop grainsize(_grain1)
     for (size_t ic = 0; ic < this->_m; ic += mc) {
         size_t clamped_mc = std::min(mc, this->_m - ic);
         gebb(A, B_packed, _outputC.data(), jc, pc, ic, clamped_mc, clamped_nr, clamped_kc);
@@ -164,14 +164,14 @@ void OMPTaskAVXMatrixMultiplication::packA(const double *A, double *A_packed, si
 void OMPTaskAVXMatrixMultiplication::packB(const double *B, size_t clamped_nr, size_t clamped_kc, size_t jc, size_t pc, size_t bPackIndex) {
     double* pack_ptr = B_packed;
 
-    for (int j = 0; j < clamped_nr; j += kernel_cols) {
+    for (int j = 0; j < clamped_nr; j += nr) {
         
         for (int k = 0; k < clamped_kc; ++k) {
             
             const double* source_ptr = &B[ (jc + j) * _k + (pc + k) ];
             
             // maybe unroll this
-            for (int j_inner = 0; j_inner < kernel_cols; ++j_inner) {
+            for (int j_inner = 0; j_inner < nr; ++j_inner) {
                 *pack_ptr = source_ptr[j_inner * _k];
                 pack_ptr++;
             }
@@ -187,8 +187,8 @@ void OMPTaskAVXMatrixMultiplication::gebb(const double *A, const double *B, doub
     
     #pragma omp taskgroup
     {
-        #pragma omp taskloop
-        for (size_t j = 0; j < clamped_nr; j += kernel_cols) {
+        #pragma omp taskloop grainsize(_grain2)
+        for (size_t j = 0; j < clamped_nr; j += nr) {
             for (size_t i = 0; i < clamped_mc; i += mr) {
 
                 double* a_micro_ptr = &A_packed_team[ i * clamped_kc ];

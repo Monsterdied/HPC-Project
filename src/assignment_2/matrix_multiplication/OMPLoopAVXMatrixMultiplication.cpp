@@ -110,7 +110,7 @@ void kernel(int innerK, double* innerA, double* innerB, double* innerC, int _m) 
 }
 
 MatrixMultiplication<double, 32>::vector_type OMPLoopAVXMatrixMultiplication::operator()() {
-    omp_set_nested(1);
+    omp_set_max_active_levels(2);
     gemm(_inputA.data(), _inputB.data());
     return _outputC;
 }

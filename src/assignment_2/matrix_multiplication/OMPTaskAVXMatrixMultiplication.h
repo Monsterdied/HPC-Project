@@ -27,20 +27,20 @@ class OMPTaskAVXMatrixMultiplication final : public MatrixMultiplication<double,
 private:
     size_t mc = 256; // Rows of block of A and C
     size_t kc = 128; // Columns of block of A and rows of block of B
-    size_t nr = 256; // Columns of block of B and C
+    size_t nc = 256; // Columns of block of B and C
     size_t mr = 16;
-    size_t kernel_cols = 8;
+    size_t nr = 8;
 
     double *B_packed;
 
-    size_t _numTeams, _threadsPerTeam;  
+    size_t _grain1, _grain2;  
 
 public:
     // TODO: You probably want to define a custom constructor for panel/ block size, as well as
     //  to hand over number of threads and number of teams
     // using MatrixMultiplication<double, 32>::MatrixMultiplication;
-    OMPTaskAVXMatrixMultiplication(const int size, const int mc, const int kc, const int nr, const int numTeams, const int threadsPerTeam, const unsigned int seed = 42u)
-        : MatrixMultiplication(size, seed), mc(mc), kc(kc), nr(nr), _numTeams(numTeams), _threadsPerTeam(threadsPerTeam){}
+    OMPTaskAVXMatrixMultiplication(const int size, const int mc, const int kc, const int nr, const int grain1, const int grain2, const unsigned int seed = 42u)
+        : MatrixMultiplication(size, seed), mc(mc), kc(kc), nc(nr), _grain1(grain1), _grain2(grain2){}
     using MatrixMultiplication<double, 32>::MatrixMultiplication;
 
 

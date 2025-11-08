@@ -22,7 +22,7 @@
  * OpenMP tasks and AVX instructions. It supports blocking to improve cache efficiency when dealing
  * with large matrices.
  */
-class OMPTaskAVXMatrixMultiplication final : public MatrixMultiplication<double, 32> {
+class OMPTaskAVXMatrixMultiplication final : public MatrixMultiplication<double, 64> {
 
 private:
     size_t mc = 256; // Rows of block of A and C
@@ -39,9 +39,9 @@ public:
     // TODO: You probably want to define a custom constructor for panel/ block size, as well as
     //  to hand over number of threads and number of teams
     // using MatrixMultiplication<double, 32>::MatrixMultiplication;
-    OMPTaskAVXMatrixMultiplication(const int size, const int mc, const int kc, const int nr, const int grain1, const int grain2, const unsigned int seed = 42u)
-        : MatrixMultiplication(size, seed), mc(mc), kc(kc), nc(nr), _grain1(grain1), _grain2(grain2){}
-    using MatrixMultiplication<double, 32>::MatrixMultiplication;
+    OMPTaskAVXMatrixMultiplication(const size_t size, const size_t mc, const size_t kc, const size_t nc, const int grain1, const int grain2, const unsigned int seed = 42u)
+        : MatrixMultiplication(size, seed), mc(mc), kc(kc), nc(nc), _grain1(grain1), _grain2(grain2){}
+    using MatrixMultiplication<double, 64>::MatrixMultiplication;
 
 
 

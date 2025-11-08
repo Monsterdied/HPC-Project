@@ -27,10 +27,10 @@ void kernelt(int innerK, double* innerA, double* innerB, double* innerC, int _m)
   //loop is unrolled with a factor of 2
   for (int k = 0; k < innerK; k+=2) {
 
-    a1_k0 = _mm512_loadu_pd(&innerA[0]);
-    a2_k0 = _mm512_loadu_pd(&innerA[8]);
-    a1_k1 = _mm512_loadu_pd(&innerA[16]);
-    a2_k1 = _mm512_loadu_pd(&innerA[24]);
+    a1_k0 = _mm512_load_pd(&innerA[0]);
+    a2_k0 = _mm512_load_pd(&innerA[8]);
+    a1_k1 = _mm512_load_pd(&innerA[16]);
+    a2_k1 = _mm512_load_pd(&innerA[24]);
 
     b0 = _mm512_set1_pd(innerB[0]);
     b1 = _mm512_set1_pd(innerB[1]);
@@ -91,25 +91,25 @@ void kernelt(int innerK, double* innerA, double* innerB, double* innerC, int _m)
     innerB += 16; // 8 * 2
   }
 
-  _mm512_storeu_pd(&innerC[0 + 0 * _m], _mm512_add_pd(c0, _mm512_loadu_pd(&innerC[0 + 0 * _m])));
-  _mm512_storeu_pd(&innerC[0 + 1 * _m], _mm512_add_pd(c1, _mm512_loadu_pd(&innerC[0 + 1 * _m])));
-  _mm512_storeu_pd(&innerC[0 + 2 * _m], _mm512_add_pd(c2, _mm512_loadu_pd(&innerC[0 + 2 * _m])));
-  _mm512_storeu_pd(&innerC[0 + 3 * _m], _mm512_add_pd(c3, _mm512_loadu_pd(&innerC[0 + 3 * _m])));
-  _mm512_storeu_pd(&innerC[0 + 4 * _m], _mm512_add_pd(c4, _mm512_loadu_pd(&innerC[0 + 4 * _m])));
-  _mm512_storeu_pd(&innerC[0 + 5 * _m], _mm512_add_pd(c5, _mm512_loadu_pd(&innerC[0 + 5 * _m])));
-  _mm512_storeu_pd(&innerC[0 + 6 * _m], _mm512_add_pd(c6, _mm512_loadu_pd(&innerC[0 + 6 * _m])));
-  _mm512_storeu_pd(&innerC[0 + 7 * _m], _mm512_add_pd(c7, _mm512_loadu_pd(&innerC[0 + 7 * _m])));
-  _mm512_storeu_pd(&innerC[8 + 0 * _m], _mm512_add_pd(c8, _mm512_loadu_pd(&innerC[8 + 0 * _m])));
-  _mm512_storeu_pd(&innerC[8 + 1 * _m], _mm512_add_pd(c9, _mm512_loadu_pd(&innerC[8 + 1 * _m])));
-  _mm512_storeu_pd(&innerC[8 + 2 * _m], _mm512_add_pd(c10, _mm512_loadu_pd(&innerC[8 + 2 * _m])));
-  _mm512_storeu_pd(&innerC[8 + 3 * _m], _mm512_add_pd(c11, _mm512_loadu_pd(&innerC[8 + 3 * _m])));
-  _mm512_storeu_pd(&innerC[8 + 4 * _m], _mm512_add_pd(c12, _mm512_loadu_pd(&innerC[8 + 4 * _m])));
-  _mm512_storeu_pd(&innerC[8 + 5 * _m], _mm512_add_pd(c13, _mm512_loadu_pd(&innerC[8 + 5 * _m])));  
-  _mm512_storeu_pd(&innerC[8 + 6 * _m], _mm512_add_pd(c14, _mm512_loadu_pd(&innerC[8 + 6 * _m])));
-  _mm512_storeu_pd(&innerC[8 + 7 * _m], _mm512_add_pd(c15, _mm512_loadu_pd(&innerC[8 + 7 * _m])));
+  _mm512_store_pd(&innerC[0 + 0 * _m], _mm512_add_pd(c0, _mm512_load_pd(&innerC[0 + 0 * _m])));
+  _mm512_store_pd(&innerC[0 + 1 * _m], _mm512_add_pd(c1, _mm512_load_pd(&innerC[0 + 1 * _m])));
+  _mm512_store_pd(&innerC[0 + 2 * _m], _mm512_add_pd(c2, _mm512_load_pd(&innerC[0 + 2 * _m])));
+  _mm512_store_pd(&innerC[0 + 3 * _m], _mm512_add_pd(c3, _mm512_load_pd(&innerC[0 + 3 * _m])));
+  _mm512_store_pd(&innerC[0 + 4 * _m], _mm512_add_pd(c4, _mm512_load_pd(&innerC[0 + 4 * _m])));
+  _mm512_store_pd(&innerC[0 + 5 * _m], _mm512_add_pd(c5, _mm512_load_pd(&innerC[0 + 5 * _m])));
+  _mm512_store_pd(&innerC[0 + 6 * _m], _mm512_add_pd(c6, _mm512_load_pd(&innerC[0 + 6 * _m])));
+  _mm512_store_pd(&innerC[0 + 7 * _m], _mm512_add_pd(c7, _mm512_load_pd(&innerC[0 + 7 * _m])));
+  _mm512_store_pd(&innerC[8 + 0 * _m], _mm512_add_pd(c8, _mm512_load_pd(&innerC[8 + 0 * _m])));
+  _mm512_store_pd(&innerC[8 + 1 * _m], _mm512_add_pd(c9, _mm512_load_pd(&innerC[8 + 1 * _m])));
+  _mm512_store_pd(&innerC[8 + 2 * _m], _mm512_add_pd(c10, _mm512_load_pd(&innerC[8 + 2 * _m])));
+  _mm512_store_pd(&innerC[8 + 3 * _m], _mm512_add_pd(c11, _mm512_load_pd(&innerC[8 + 3 * _m])));
+  _mm512_store_pd(&innerC[8 + 4 * _m], _mm512_add_pd(c12, _mm512_load_pd(&innerC[8 + 4 * _m])));
+  _mm512_store_pd(&innerC[8 + 5 * _m], _mm512_add_pd(c13, _mm512_load_pd(&innerC[8 + 5 * _m])));  
+  _mm512_store_pd(&innerC[8 + 6 * _m], _mm512_add_pd(c14, _mm512_load_pd(&innerC[8 + 6 * _m])));
+  _mm512_store_pd(&innerC[8 + 7 * _m], _mm512_add_pd(c15, _mm512_load_pd(&innerC[8 + 7 * _m])));
 }
 
-MatrixMultiplication<double, 32>::vector_type OMPTaskAVXMatrixMultiplication::operator()() {
+MatrixMultiplication<double, 64>::vector_type OMPTaskAVXMatrixMultiplication::operator()() {
     omp_set_max_active_levels(2);
     gemm(_inputA.data(), _inputB.data());
     return _outputC;
@@ -138,10 +138,13 @@ void OMPTaskAVXMatrixMultiplication::gepp(const double *A, const double *B, size
     
     packB(B, clamped_nr, clamped_kc, jc, pc, 0);
 
-    #pragma omp taskloop grainsize(_grain1)
-    for (size_t ic = 0; ic < this->_m; ic += mc) {
-        size_t clamped_mc = std::min(mc, this->_m - ic);
-        gebb(A, B_packed, _outputC.data(), jc, pc, ic, clamped_mc, clamped_nr, clamped_kc);
+    #pragma omp taskgroup
+    {
+        #pragma omp taskloop grainsize(_grain1)
+        for (size_t ic = 0; ic < this->_m; ic += mc) {
+            size_t clamped_mc = std::min(mc, this->_m - ic);
+            gebb(A, B_packed, _outputC.data(), jc, pc, ic, clamped_mc, clamped_nr, clamped_kc);
+        }
     }
 }    
 

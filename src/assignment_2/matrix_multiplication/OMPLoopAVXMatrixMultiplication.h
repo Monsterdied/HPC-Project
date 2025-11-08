@@ -22,7 +22,7 @@
  * OpenMP loops and AVX instructions. It supports blocking to improve cache efficiency when dealing
  * with large matrices.
  */
-class OMPLoopAVXMatrixMultiplication final : public MatrixMultiplication<double, 32> {
+class OMPLoopAVXMatrixMultiplication final : public MatrixMultiplication<double, 64> {
 
 private:
     size_t mc = 256; // Rows of block of A and C
@@ -40,7 +40,7 @@ public:
     //  to hand over number of threads and number of teams
     OMPLoopAVXMatrixMultiplication(const int size, const int mc, const int kc, const int nc, const int numTeams, const int threadsPerTeam, const unsigned int seed = 42u)
         : MatrixMultiplication(size, seed), mc(mc), kc(kc), nc(nc), _numTeams(numTeams), _threadsPerTeam(threadsPerTeam){}
-    using MatrixMultiplication<double, 32>::MatrixMultiplication;
+    using MatrixMultiplication<double, 64>::MatrixMultiplication;
 
 
 

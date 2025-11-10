@@ -1,3 +1,24 @@
+# BUILD INSTRUCTIONS FOR TAs
+Make sure both a recent gcc version and the likwid module are loaded!! <br>
+Then, in the repository root do the following:
+```
+mkdir build
+cd build
+cmake .. -DHPCLab_BUILD_ASSIGNMENT_2=ON -DHPCLab_BUILD_TESTS=ON
+cmake --build . -j 4
+```
+Now the scripts in SLURM-JOB-SCRIPTS can be used to run the exercise code. It would
+be nice if you can change the mail though :P
+
+| Script               | Purpose                           |
+|----------------------|-----------------------------------|
+| exc1_pi.slurm        | Run all scaling studies for exc 1 |
+| dgemm_test.slurm     | Test the DGEMM code               |
+| dgemm_study.slurm    | DGEMM Performance study 1         |
+| dgemm_study2.slurm   | DGEMM Performance study 2         |
+| exc3_benchmark.slurm | Benchmark exc3                    |
+| exc3_vtune.slurm     | Run exc3 with vtune               |
+
 # Master Practical Course High-Performance Computing
 
 This is the repository for the course:

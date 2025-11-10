@@ -58,7 +58,7 @@ TEST_P(OMPAVXMatrixMultiplicationTest, Compare_Standard_And_OMP_SIMD_LoopBased) 
 }
 
 INSTANTIATE_TEST_SUITE_P(Matrix_16x16_to_512x512_Test, OMPAVXMatrixMultiplicationTest,
-                         ::testing::Values(16, 32, 64, 128, 256, 512),
+                         ::testing::Values(16, 32, 64, 128, 256, 512, 4096),
                          [](const testing::TestParamInfo<OMPAVXMatrixMultiplicationTest::ParamType> &info) {
                              const size_t s = std::get<0>(info.param);
                              std::stringstream text{};

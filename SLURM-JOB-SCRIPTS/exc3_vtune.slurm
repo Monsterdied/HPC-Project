@@ -17,8 +17,8 @@ module load intel-oneapi-vtune
 module list
 
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
-vtune -collect hotspots -result-dir vtune_results_23_0.5_cores_hotsopts -- ./hpc-g2/build/src/assignment_2/assignment_2_quicksort --benchmark_filter="QuickSort-Parallel"
-vtune -collect memory-consumption -result-dir vtune_results_23_0.5_cores_memmory_consumtion -- ./hpc-g2/build/src/assignment_2/assignment_2_quicksort --benchmark_filter="QuickSort-Parallel"
-vtune -collect threading -result-dir vtune_results_23_0.5_cores_threading -- ./hpc-g2/build/src/assignment_2/assignment_2_quicksort --benchmark_filter="QuickSort-Parallel"
-vtune -collect microarchitecture-exploration -result-dir vtune_results_23_0.5_cores_architecture -- ./hpc-g2/build/src/assignment_2/assignment_2_quicksort --benchmark_filter="QuickSort-Parallel"
+vtune -collect hotspots -result-dir vtune_results_23_0.5_cores_hotsopts -- ../build/src/assignment_2/assignment_2_quicksort --benchmark_filter="QuickSort-Parallel"
+vtune -collect memory-consumption -result-dir vtune_results_23_0.5_cores_memmory_consumtion -- ../build/src/assignment_2/assignment_2_quicksort --benchmark_filter="QuickSort-Parallel"
+vtune -collect threading -result-dir vtune_results_23_0.5_cores_threading -- ../build/src/assignment_2/assignment_2_quicksort --benchmark_filter="QuickSort-Parallel"
+vtune -collect microarchitecture-exploration -result-dir vtune_results_23_0.5_cores_architecture -- ../build/src/assignment_2/assignment_2_quicksort --benchmark_filter="QuickSort-Parallel"
 exit $?

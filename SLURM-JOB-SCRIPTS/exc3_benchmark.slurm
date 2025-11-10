@@ -17,5 +17,5 @@ module load intel-oneapi-vtune
 module list
 
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
-srun ./hpc-g2/build/src/assignment_2/assignment_2_quicksort
+srun ../build/src/assignment_2/assignment_2_quicksort
 exit $?

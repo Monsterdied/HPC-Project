@@ -56,7 +56,7 @@ void benchmarkQuicksort(benchmark::State &state) {
  */
 BENCHMARK(benchmarkQuicksort<true>)
     ->Name("QuickSort-Parallel")
-    ->RangeMultiplier(1000)
+    ->RangeMultiplier(10)
     ->Range(10, 1e8)
     ->Complexity()
     ->Complexity(benchmark::oNLogN);
@@ -72,5 +72,5 @@ BENCHMARK(benchmarkQuicksort<true>)
 BENCHMARK(benchmarkQuicksort<false>)
     ->Name("QuickSort-Sequential")
     ->RangeMultiplier(10)
-    ->Range(10, 1e8)
+    ->Range(10, 1e9)
     ->Complexity(benchmark::oNLogN);

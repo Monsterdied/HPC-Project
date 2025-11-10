@@ -48,13 +48,13 @@ namespace hpc {
         //std::cout << "low: " << low << " pivot_index: " << pivot_index << minTaskSize<< std::endl;
         if (low < pivot_index) {
             // pivot_index is the partition return index of new_pivot
-            int new_pi  = partition(arr, low, pivot_index);
+            int new_pivot  = partition(arr, low, pivot_index);
 
-            #pragma omp task shared(arr) final(new_pi - low < minTaskSize)
-            quickSortRecursive(arr, low, new_pi - 1,minTaskSize);
+            #pragma omp task shared(arr) final(new_pivot - low < minTaskSize)
+            quickSortRecursive(arr, low, new_pivot - 1,minTaskSize);
 
-            #pragma omp task shared(arr) final(pivot_index - new_pi < minTaskSize)
-            quickSortRecursive(arr, new_pi + 1, pivot_index,minTaskSize);
+            #pragma omp task shared(arr) final(pivot_index - new_pivot < minTaskSize)
+            quickSortRecursive(arr, new_pivot + 1, pivot_index,minTaskSize);
         }
     }
     /**
@@ -79,7 +79,6 @@ namespace hpc {
             }else{
                 minTaskSizeValue = minTaskSize.value();
                 int nThreads = omp_get_max_threads();
-                //std::cout << "nCores: " << nCores << std::endl;
                 int bestClause = (vector.size())/(nThreads)*0.2;
                 minTaskSizeValue = bestClause;
             }

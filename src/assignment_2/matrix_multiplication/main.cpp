@@ -73,7 +73,7 @@ BENCHMARK(benchmarkMatMul<OMPMatrixMultiplication>)
  */
 BENCHMARK(benchmarkMatMul<OMPLoopAVXMatrixMultiplication>)
     ->Name("OMP-Loop-AVX-MatMul-Double")
-    ->Iterations(10)
+    ->Iterations(15)
     ->Unit(benchmark::kMillisecond)
     ->Args({4096, 56/1, 1})
     ->Args({4096, 56/2, 2})
@@ -82,6 +82,27 @@ BENCHMARK(benchmarkMatMul<OMPLoopAVXMatrixMultiplication>)
     ->Args({4096, 56/8, 8})
     ->Args({4096, 56/14, 14})
     ->Args({4096, 56/28, 28})
+    ->Args({4096*2, 56/1, 1})
+    ->Args({4096*2, 56/2, 2})
+    ->Args({4096*2, 56/4, 4})
+    ->Args({4096*2, 56/7, 7})
+    ->Args({4096*2, 56/8, 8})
+    ->Args({4096*2, 56/14, 14})
+    ->Args({4096*2, 56/28, 28})
+    ->Args({4096*4, 56/1, 1})
+    ->Args({4096*4, 56/2, 2})
+    ->Args({4096*4, 56/4, 4})
+    ->Args({4096*4, 56/7, 7})
+    ->Args({4096*4, 56/8, 8})
+    ->Args({4096*4, 56/14, 14})
+    ->Args({4096*4, 56/28, 28})
+    ->Args({4096*8, 56/1, 1})
+    ->Args({4096*8, 56/2, 2})
+    ->Args({4096*8, 56/4, 4})
+    ->Args({4096*8, 56/7, 7})
+    ->Args({4096*8, 56/8, 8})
+    ->Args({4096*8, 56/14, 14})
+    ->Args({4096*8, 56/28, 28})
     ->Complexity();
 
 /**
@@ -92,15 +113,15 @@ BENCHMARK(benchmarkMatMul<OMPLoopAVXMatrixMultiplication>)
  */
 BENCHMARK(benchmarkMatMul<OMPTaskAVXMatrixMultiplication>)
     ->Name("OMP-Task-AVX-MatMul-Double")
-    ->Iterations(10)
+    ->Iterations(15)
     ->Unit(benchmark::kMillisecond)
     ->ArgsProduct({
-        { 4096 }, 
+        { 4096, 4096*2, 4096*4, 4096*8 }, // Matrix sizes
 
-        benchmark::CreateRange(4, 128, 2),
+        {64},
         
         // List 3 (for state.range(2)): CUTOFF_SIZE
         // Generates: {16, 32, 64}
-        benchmark::CreateRange(4, 128, 2)
+        {2}
     })
     ->Complexity();

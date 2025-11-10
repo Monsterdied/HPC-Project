@@ -135,7 +135,7 @@ void OMPLoopAVXMatrixMultiplication::gepp(const double *A, const double *B, size
     #pragma omp parallel for num_threads(_numTeams)
     for (size_t ic = 0; ic < this->_m; ic += mc) {
         size_t clamped_mc = std::min(mc, this->_m - ic);
-        gebb(A, B_packed, _outputC.data(), jc, pc, ic, clamped_mc, clamped_nc, clamped_kc);
+        gebp(A, B_packed, _outputC.data(), jc, pc, ic, clamped_mc, clamped_nc, clamped_kc);
     }
 }    
 

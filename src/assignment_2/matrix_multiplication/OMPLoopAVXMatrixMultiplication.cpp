@@ -174,7 +174,7 @@ void OMPLoopAVXMatrixMultiplication::packB(const double *B, size_t clamped_nc, s
     }
 }
 
-void OMPLoopAVXMatrixMultiplication::gebb(const double *A, const double *B, double *C, size_t jc, size_t pc, size_t ic, size_t clamped_mc, size_t clamped_nc, size_t clamped_kc) {
+void OMPLoopAVXMatrixMultiplication::gebp(const double *A, const double *B, double *C, size_t jc, size_t pc, size_t ic, size_t clamped_mc, size_t clamped_nc, size_t clamped_kc) {
     double *A_packed_team = (double *)std::aligned_alloc(64, mc * kc * sizeof(double));
 
     packA(A, A_packed_team, clamped_mc, clamped_kc, pc, ic, 0);

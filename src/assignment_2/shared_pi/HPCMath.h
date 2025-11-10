@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include "omp.h"
 #include <stdexcept>
+#include <stdint.h>
 
 namespace hpc {
 
@@ -18,7 +19,7 @@ namespace hpc {
      * Number of sub-intervals to discretize.
      */
     // constexpr size_t n = 1e6;
-    extern int n;
+    extern int64_t n;
 
     /**
      * Internal Implementation Details

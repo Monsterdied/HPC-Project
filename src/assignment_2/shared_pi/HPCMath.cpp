@@ -11,7 +11,7 @@
 
 namespace hpc {
     
-    int n = 1e1;
+    int64_t n = 1e6;
 
     double detail::phi(const double x) {
       return 1.0 / (1.0 + x * x);
@@ -21,13 +21,12 @@ namespace hpc {
       double h = x/n;
       double half_h = h/2.0;
       double result = 0.0;
-      #pragma omp parallel shared(result)
+      #pragma omp parallel shared(result), firstprivate(n, half_h, h)
       {
         double local_result = 0.0;
         #pragma omp for
-        for(int i = 0; i < n; i++){
+        for(int64_t i = 0; i < n; i++){
           local_result += detail::phi(h * i + half_h) * h;
-
         }
         #pragma omp critical
         result += local_result;
@@ -39,8 +38,8 @@ namespace hpc {
       double h = x/n;
       double half_h = h/2.0;
       double result = 0.0;
-      #pragma omp parallel for reduction(+:result)
-      for(int i = 0; i < n; i++){
+      #pragma omp parallel for reduction(+:result), firstprivate(n, half_h, h)
+      for(int64_t i = 0; i < n; i++){
         result += detail::phi(h * i + half_h) * h;
       }
       return result;
@@ -50,7 +49,7 @@ namespace hpc {
       double h = x/n;
       double half_h = h/2.0;
       double result = 0.0;
-      for(int i = 0; i < n; i++){
+      for(int64_t i = 0; i < n; i++){
         result += detail::phi(h * i + half_h) * h;
       }
       return result;

@@ -114,7 +114,46 @@ apt install libomp-dev
 
 ### Assignment 3
 
-Soon :)
+- All exercises of Assignment 3 require `MPI`. You can install the required library via
+
+```bash
+apt install libopenmpi-dev
+```
+
+- You can find helpful advice in the [Open MPI Documentation](https://www.open-mpi.org/doc/v4.0/)
+- The first task on pinning processes to hardware also requires `OpenMP`
+- The execution of `MPI` executables happens in the following way:
+
+```bash
+mpiexec -n <num-processes> <path-to-executable> 
+```
+
+- Exercise 5 asks to use **Scalasca/ Score-P** for performance profiling. Using it is a bit less straightforward.
+  - Using this and setting this up is part of the exercise (Yes, one can even make it work with CMake)
+  - On the _cluster_, you have easy access to **Scalasca/ Score-P** by using a different stack:
+    ```bash
+    module unload stack/24.4.0
+    module load stack/24.5.0
+    # Chose between Intel's MPI or OpenMPI
+    module load scalasca/2.6.1-gcc14-<impi|ompi> scorep/8.4-gcc14-<impi|ompi>
+    ```
+  - On your _local machine_, the easiest setup is via the package manager [spack](https://github.com/spack/spack):
+  ```bash
+  spack install scalasca@2.6.1 scorep@9.3
+  ```
+  - To visualize the output of **Scalasca** or the Score-P Wrapper**, use the  **cube** software.
+    - Install via `spack install cube@4.8.2` or `brew install fzj-jsc/scalasca/cube` or download here: https://www.scalasca.org/scalasca/software/cube-4.x/download.html
+    - This software does not need to be build manually the website provides binaries (for all operating systems! I.e., you can profile on the Cluster and view the results locally)
+
+#### Conjugate Gradient
+
+The program creates `.dat` files which can be visualized interactively via the script `plotData.gnuplot`:
+
+```bash
+gnuplot
+load "plotData.gnuplot"
+```
+
 
 ### Assignment 4
 

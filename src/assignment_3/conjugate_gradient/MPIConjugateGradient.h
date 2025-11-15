@@ -19,6 +19,7 @@
 class MPIConjugateGradient final : public ConjugateGradient {
 
 public:
+    MPIConjugateGradient(const double meshWidth, const size_t maxIterations, const double epsilon, const int ndims, const int dims);
     using ConjugateGradient::ConjugateGradient;
 
 protected:
@@ -27,4 +28,8 @@ protected:
      * processes.
      */
     void solve() override;
+
+private:
+    MPI_Comm _vcomm;
+    int[2] _coords;
 };

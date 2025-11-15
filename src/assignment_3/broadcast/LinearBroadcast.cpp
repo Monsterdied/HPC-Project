@@ -9,6 +9,17 @@
 #include "LinearBroadcast.h"
 
 void LinearBroadcast::execute(std::vector<double> &data) {
-    // TODO: Implement MPI Linear Broadcast
-    throw std::runtime_error("TODO: Your task :)");
+  int rank, size;
+  MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+  MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+  if (rank == 0){
+    MPI_Request requests[size-1];
+    for(int i = 1; i < size; i++){
+      MPI_Isend(data, sizeof(data), MPI_DOUBLE, i, 0, MPI_COMM_WORLD, &requests[i-1]);
+    }
+  } else {
+    MPI_Recv(data, sizeof(data), MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);
+  }
+  MPI_Barrier(MPI_COMM_WORLD);
 }

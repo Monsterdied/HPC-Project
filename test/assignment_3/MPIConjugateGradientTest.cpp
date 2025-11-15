@@ -32,7 +32,7 @@ TEST(ConjugateGradientComparisonTest, CompareGrids) {
 
     // Create instances of both solvers.
     ConjugateGradient sequentialSolver(meshWidth, maxIterations, epsilon); ///< Sequential ConjugateGradient solver.
-    MPIConjugateGradient mpiSolver(meshWidth, maxIterations, epsilon);     ///< Parallel MPIConjugateGradient solver.
+    MPIConjugateGradient mpiSolver(meshWidth, maxIterations, epsilon, 2, 2);     ///< Parallel MPIConjugateGradient solver.
 
     if (rank == 0) {
         // Prior to running, ensure the initial grids are similar on rank 0.

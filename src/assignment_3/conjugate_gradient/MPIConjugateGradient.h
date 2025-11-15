@@ -31,5 +31,11 @@ protected:
 
 private:
     MPI_Comm _vcomm;
-    int[2] _coords;
+    int _coords[2];
+    int _xPatchLength;
+    int _yPatchLength;
+    int _ranks_x;
+    int _ranks_y;
+
+    void exchange_boundaries(vector_type &grid);
 };

@@ -8,7 +8,7 @@
 
 #include "MPIConjugateGradient.h"
 
-MPIConjugateGradient::MPIConjugateGradient(const double meshWidth, const size_t maxIterations, const double epsilon, const int ranks_y, const int ranks_x) // <-- 1. Swapped params for clarity
+MPIConjugateGradient::MPIConjugateGradient(const double meshWidth, const size_t maxIterations, const double epsilon, const int ranks_y, const int ranks_x)
     : ConjugateGradient{meshWidth, maxIterations, epsilon}, _ranks_x{ranks_x}, _ranks_y{ranks_y} {
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
 

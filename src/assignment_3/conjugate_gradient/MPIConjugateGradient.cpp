@@ -27,10 +27,14 @@ MPIConjugateGradient::MPIConjugateGradient(const double meshWidth, const size_t 
     _xPatchStart = _coords[1] * _xPatchLength;
     _xPatchEnd = (_coords[1] + 1) * _xPatchLength;
     
-    _yInnerStart = std::max(_yPatchStart, 1); 
+    _yInnerStart = std::max(_yPatchStart, 1UL); 
     _yInnerEnd = std::min(_yPatchEnd, _gridPoints1D - 1);
-    _xInnerStart = std::max(_xPatchStart, 1);
+    _xInnerStart = std::max(_xPatchStart, 1UL);
     _xInnerEnd = std::min(_xPatchEnd, _gridPoints1D - 1);
+    //_yInnerStart = _yPatchStart + 1;
+    //_yInnerEnd = _yPatchEnd - 1;
+    //_xInnerStart = _xPatchStart + 1;
+    //_xInnerEnd = _xPatchEnd - 1;
     
     if (_rank == 0) {
         LOG_DEBUG("Grid points per dimension: {}", _gridPoints1D);
@@ -83,7 +87,7 @@ void MPIConjugateGradient::exchange_boundaries(vector_type &grid) {
     }
     if (west != MPI_PROC_NULL) {
         MPI_Isend(
-            &grid[_yPatchStart * _gridPoints1D + _xPatchStart],l
+            &grid[_yPatchStart * _gridPoints1D + _xPatchStart],
             1, columnType, west, 3, _vcomm, &requests[req_count++]);
     }
     if (east != MPI_PROC_NULL) {

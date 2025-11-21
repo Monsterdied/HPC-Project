@@ -26,8 +26,8 @@ int main(int argc, char *argv[]) {
     parser.add_argument("--meshwidth").help("Width of the mesh (e.g. 0.125)").scan<'g', double>();
     parser.add_argument("--maxIterations").help("Maximum number of iterations (e.g. 100)").scan<'i', size_t>();
     parser.add_argument("--epsilon").help("Convergence criteria (e.g. 1e-4)").scan<'g', double>();
-    parser.add_argument("--ranks_y").help("Number of MPI ranks in Y direction (e.g. 2)").scan<'i', int>().set_default(2);
-    parser.add_argument("--ranks_x").help("Number of MPI ranks in X direction (e.g. 2)").scan<'i', int>().set_default(2);
+    parser.add_argument("--ranks_y").help("Number of MPI ranks in Y direction (e.g. 2)").scan<'i', int>();
+    parser.add_argument("--ranks_x").help("Number of MPI ranks in X direction (e.g. 2)").scan<'i', int>();
     parser.add_argument("-h", "--help").help("Shows help message and exits").flag();
     try {
         parser.parse_args(argc, argv);

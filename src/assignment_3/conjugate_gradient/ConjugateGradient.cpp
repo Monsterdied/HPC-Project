@@ -29,10 +29,10 @@ ConjugateGradient::ConjugateGradient(const double meshWidth, const size_t maxIte
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
 
     _localGridPoints1D = _gridPoints1D;
-    _yLocalStart = _yPatchStart;
-    _yLocalEnd = _yPatchEnd;
-    _xLocalStart = _xPatchStart;
-    _xLocalEnd = _xPatchEnd;
+    _yLocalPatchStart = _yPatchStart;
+    _yLocalPatchEnd = _yPatchEnd;
+    _xLocalPatchStart = _xPatchStart;
+    _xLocalPatchEnd = _xPatchEnd;
     _xLocalInnerStart = _xInnerStart;
     _xLocalInnerEnd = _xInnerEnd;
     _yLocalInnerStart = _yInnerStart;
@@ -44,18 +44,18 @@ ConjugateGradient::ConjugateGradient(const double meshWidth, const size_t maxIte
 }
 
 ConjugateGradient::vector_type ConjugateGradient::init_grid() const {
-    vector_type grid(_localGridPoints1D * _localGridPoints1D, 0.0);
-    for (size_t i = 0; i < _localGridPoints1D; i++) {
+    vector_type grid(_gridPoints1D * _gridPoints1D, 0.0);
+    for (size_t i = 0; i < _gridPoints1D; i++) {
         const double initVal = static_cast<double>(i) * _meshWidth;
         const double initVal2 = initVal * initVal;
         // Top row
         grid[i] = 0.0;
         // Right side
-        grid[i + _localGridPoints1D * (_localGridPoints1D - 1)] = initVal2;
+        grid[i + _gridPoints1D * (_gridPoints1D - 1)] = initVal2;
         // Left side
-        grid[i * _localGridPoints1D] = 0.0;
+        grid[i * _gridPoints1D] = 0.0;
         // Bottom row
-        grid[i * _localGridPoints1D + (_localGridPoints1D - 1)] = initVal2;
+        grid[i * _gridPoints1D + (_gridPoints1D - 1)] = initVal2;
     }
     return grid;
 }

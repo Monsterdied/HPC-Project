@@ -35,6 +35,19 @@ MPIConjugateGradient::MPIConjugateGradient(const double meshWidth, const size_t 
     //_yInnerEnd = _yPatchEnd - 1;
     //_xInnerStart = _xPatchStart + 1;
     //_xInnerEnd = _xPatchEnd - 1;
+
+    _localGridPoints1D = _xPatchLength + 2;
+
+    _yLocalPatchStart = 1;
+    _yLocalPatchEnd   = _yPatchLength + 1;
+    _xLocalPatchStart = 1;
+    _xLocalPatchEnd   = _xPatchLength + 1;
+
+    _xLocalInnerStart = (_xPatchStart == 0) ? 2 : 1;
+    _xLocalInnerEnd   = (_xPatchEnd == _gridPoints1D) ? _xPatchLength : _xPatchLength + 1;
+
+    _yLocalInnerStart = (_yPatchStart == 0) ? 2 : 1;
+    _yLocalInnerEnd   = (_yPatchEnd == _gridPoints1D) ? _yPatchLength : _yPatchLength + 1;
     
     if (_rank == 0) {
         LOG_DEBUG("Grid points per dimension: {}", _gridPoints1D);
@@ -51,48 +64,48 @@ void MPIConjugateGradient::exchange_boundaries(vector_type &grid) {
     int req_count = 0;
 
     MPI_Datatype columnType;
-    MPI_Type_vector(_yPatchLength, 1, _gridPoints1D, MPI_DOUBLE, &columnType);
+    MPI_Type_vector(_yPatchLength, 1, _localGridPoints1D, MPI_DOUBLE, &columnType);
     MPI_Type_commit(&columnType);
 
     //if (north != MPI_PROC_NULL) {
         MPI_Irecv(
-            &grid[(_yPatchStart - 1) * _gridPoints1D + _xPatchStart],
+            &grid[(_yLocalPatchStart - 1) * _localGridPoints1D + _xLocalPatchStart],
             _xPatchLength, MPI_DOUBLE, north, 0, _vcomm, &requests[req_count++]);
     //}
     //if (south != MPI_PROC_NULL) {
         MPI_Irecv(
-            &grid[_yPatchEnd * _gridPoints1D + _xPatchStart],
+            &grid[_yLocalPatchEnd * _localGridPoints1D + _xLocalPatchStart],
             _xPatchLength, MPI_DOUBLE, south, 1, _vcomm, &requests[req_count++]);
     //}
     //if (west != MPI_PROC_NULL) {
         MPI_Irecv(
-            &grid[_yPatchStart * _gridPoints1D + (_xPatchStart - 1)],
+            &grid[_yLocalPatchStart * _localGridPoints1D + (_xLocalPatchStart - 1)],
             1, columnType, west, 2, _vcomm, &requests[req_count++]);
     //}
     //if (east != MPI_PROC_NULL) {
         MPI_Irecv(
-            &grid[_yPatchStart * _gridPoints1D + _xPatchEnd],
+            &grid[_yLocalPatchStart * _localGridPoints1D + _xLocalPatchEnd],
             1, columnType, east, 3, _vcomm, &requests[req_count++]);
     //}
 
     //if (north != MPI_PROC_NULL) {
         MPI_Isend(
-            &grid[_yPatchStart * _gridPoints1D + _xPatchStart],
+            &grid[_yLocalPatchStart * _localGridPoints1D + _xLocalPatchStart],
             _xPatchLength, MPI_DOUBLE, north, 1, _vcomm, &requests[req_count++]);
     //}
     //if (south != MPI_PROC_NULL) {
         MPI_Isend(
-            &grid[(_yPatchEnd - 1) * _gridPoints1D + _xPatchStart],
+            &grid[(_yLocalPatchEnd - 1) * _localGridPoints1D + _xLocalPatchStart],
             _xPatchLength, MPI_DOUBLE, south, 0, _vcomm, &requests[req_count++]);
     //}
     //if (west != MPI_PROC_NULL) {
         MPI_Isend(
-            &grid[_yPatchStart * _gridPoints1D + _xPatchStart],
+            &grid[_yLocalPatchStart * _localGridPoints1D + _xLocalPatchStart],
             1, columnType, west, 3, _vcomm, &requests[req_count++]);
     //}
     //if (east != MPI_PROC_NULL) {
         MPI_Isend(
-            &grid[_yPatchStart * _gridPoints1D + (_xPatchEnd - 1)],
+            &grid[_yLocalPatchStart * _localGridPoints1D + (_xLocalPatchEnd - 1)],
             1, columnType, east, 2, _vcomm, &requests[req_count++]);
     //}
 

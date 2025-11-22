@@ -13,8 +13,8 @@ ConjugateGradient::ConjugateGradient(const double meshWidth, const size_t maxIte
       _maxIterations{maxIterations},
       _epsilon{epsilon},
       _gridPoints1D{static_cast<std::size_t>(1.0 / meshWidth) + 1},
-      _grid{this->init_grid()},
-      _b(_gridPoints1D * _gridPoints1D, 0.0),
+      //_grid{this->init_grid()},
+      //_b(_gridPoints1D * _gridPoints1D, 0.0),
       _yPatchStart{0},
       _yPatchEnd{_gridPoints1D},
       _xPatchStart{0},
@@ -41,6 +41,11 @@ ConjugateGradient::ConjugateGradient(const double meshWidth, const size_t maxIte
     if (_rank == 0) {
         LOG_DEBUG("Grid points per dimension: {}", _gridPoints1D);
     }
+}
+
+void ConjugateGradient::initialize() {
+    _grid = this->init_grid();
+    _b = vector_type(_gridPoints1D * _gridPoints1D, 0.0);
 }
 
 ConjugateGradient::vector_type ConjugateGradient::init_grid() const {

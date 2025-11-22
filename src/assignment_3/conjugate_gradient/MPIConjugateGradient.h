@@ -22,6 +22,10 @@ public:
     MPIConjugateGradient(const double meshWidth, const size_t maxIterations, const double epsilon, const int ranks_y, const int ranks_x);
     using ConjugateGradient::ConjugateGradient;
 
+    vector_type getGrid() const override;
+
+    double run() override;
+
 protected:
     /**
      * @brief Solves the linear system using the Conjugate Gradient method and aggregates the results across MPI
@@ -37,5 +41,8 @@ private:
     int _ranks_x;
     int _ranks_y;
 
+    vector_type _globalGrid;
+
     void exchange_boundaries(vector_type &grid);
+    vector_type init_local_grid() const;
 };

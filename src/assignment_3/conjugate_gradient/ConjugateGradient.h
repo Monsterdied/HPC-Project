@@ -77,14 +77,16 @@ public:
      *
      * @return Elapsed Time in seconds for running the solver
      */
-    double run();
+    virtual double run();
 
     /**
      * Returns the Grid of the Conjugated Gradient Method which either contains the initial values
      * or the solution after a call of run()
      * @return vector of doubles
      */
-    [[nodiscard]] vector_type getGrid() const;
+    [[nodiscard]] virtual vector_type getGrid() const;
+
+    void initialize();
 
 protected:
     /**
@@ -138,7 +140,6 @@ protected:
      */
     virtual void solve();
 
-private:
     /**
      * @brief Initializes the grid vector.
      *

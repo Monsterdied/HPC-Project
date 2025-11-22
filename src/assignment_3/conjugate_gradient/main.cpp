@@ -49,6 +49,7 @@ int main(int argc, char *argv[]) {
 
             LOG_INFO("################# ConjugateGradient ################");
             ConjugateGradient solver{meshWidth, maxIterations, epsilon};
+            solver.initialize();
             singleTime = solver.run();
             LOG_INFO("################ MPI ConjugateGradient ##############");
         }

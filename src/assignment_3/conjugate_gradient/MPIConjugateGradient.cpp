@@ -52,7 +52,60 @@ MPIConjugateGradient::MPIConjugateGradient(const double meshWidth, const size_t 
     if (_rank == 0) {
         LOG_DEBUG("Grid points per dimension: {}", _gridPoints1D);
         LOG_DEBUG("Process grid (YxX): {}x{}", ranks_y, ranks_x); 
+
+        _globalGrid = init_grid();
     }
+
+    _grid = init_local_grid();
+    _b = vector_type((_xPatchLength + 2) * (_yPatchLength + 2), 0.0);
+}
+
+ConjugateGradient::vector_type MPIConjugateGradient::init_local_grid() const {
+    // 1. Allocate the local grid with ghost layers
+    // Size = (Height + 2) * (Width + 2)
+    const size_t total_local_points = (_yPatchLength + 2) * (_xPatchLength + 2);
+    vector_type grid(total_local_points, 0.0);
+
+    // 2. Define boundary loops
+    // We iterate through the "Owned" columns/rows indices (1 to Length)
+    
+    // --- Top Boundary (Global Y = 0) ---
+    if (_coords[0] == 0) { // If we are the top-most rank
+        const size_t row_idx = 1; // First owned row
+        for (size_t x = 1; x <= _xPatchLength; x++) {
+            grid[row_idx * _localGridPoints1D + x] = 0.0;
+        }
+    }
+
+    // --- Bottom Boundary (Global Y = N-1) ---
+    if (_coords[0] == _ranks_y - 1) { // If we are the bottom-most rank
+        const size_t row_idx = _yPatchLength; // Last owned row
+        for (size_t x = 1; x <= _xPatchLength; x++) {
+            // Calculate Global X coordinate to match the math: f(x) = x*h
+            double global_x = static_cast<double>(_xPatchStart + (x - 1)) * _meshWidth;
+            grid[row_idx * _localGridPoints1D + x] = global_x * global_x;
+        }
+    }
+
+    // --- Left Boundary (Global X = 0) ---
+    if (_coords[1] == 0) { // If we are the left-most rank
+        const size_t col_idx = 1; // First owned column
+        for (size_t y = 1; y <= _yPatchLength; y++) {
+            grid[y * _localGridPoints1D + col_idx] = 0.0;
+        }
+    }
+
+    // --- Right Boundary (Global X = N-1) ---
+    if (_coords[1] == _ranks_x - 1) { // If we are the right-most rank
+        const size_t col_idx = _xPatchLength; // Last owned column
+        for (size_t y = 1; y <= _yPatchLength; y++) {
+            // Calculate Global Y coordinate
+            double global_y = static_cast<double>(_yPatchStart + (y - 1)) * _meshWidth;
+            grid[y * _localGridPoints1D + col_idx] = global_y * global_y;
+        }
+    }
+
+    return grid;
 }
 
 void MPIConjugateGradient::exchange_boundaries(vector_type &grid) {
@@ -116,7 +169,7 @@ void MPIConjugateGradient::exchange_boundaries(vector_type &grid) {
 
 void MPIConjugateGradient::solve() {
     if (_rank == 0) {
-        LOG_TRACE("Starting grid:\n {}", hpc::common::to_string(_grid, _gridPoints1D));
+        //LOG_TRACE("Starting grid:\n {}", hpc::common::to_string(_grid, _gridPoints1D));
         LOG_TRACE("Starting b: {}", hpc::common::to_string(_b));
     }
 
@@ -187,38 +240,58 @@ void MPIConjugateGradient::solve() {
     }
 
     //gather everything in rank 0
-    MPI_Datatype patchType;
-    MPI_Type_vector(_yPatchLength, _xPatchLength, _gridPoints1D, MPI_DOUBLE, &patchType);
-    MPI_Type_commit(&patchType);
+    MPI_Datatype localPatchType;
+    MPI_Type_vector(_yPatchLength, _xPatchLength, _localGridPoints1D, MPI_DOUBLE, &localPatchType);
+    MPI_Type_commit(&localPatchType);
 
+    // Type for RECEIVING into the Global Grid (stride = global width)
+    MPI_Datatype globalPatchType;
+    MPI_Type_vector(_yPatchLength, _xPatchLength, _gridPoints1D, MPI_DOUBLE, &globalPatchType);
+    MPI_Type_commit(&globalPatchType);
+
+    // 2. Perform Communication
     if (_rank != 0) {
+        // Send from the first OWNED cell (1, 1) skipping the top-left ghost
         MPI_Send(
-            &_grid[_yPatchStart * _gridPoints1D + _xPatchStart],
+            &_grid[1 * _localGridPoints1D + 1],
             1,
-            patchType,
+            localPatchType,
             0,
             0,
             _vcomm);
     } else {
+        // Rank 0: Copy own local data to global grid manually
+        // We have to copy row by row because strides differ
+        for(size_t i = 0; i < _yPatchLength; ++i) {
+            // Src: _grid (local), start at (1,1), row i
+            // Dest: _globalGrid, start at (0,0), row i
+             std::copy_n(
+                &_grid[(i + 1) * _localGridPoints1D + 1], // Src
+                _xPatchLength,                            // Count
+                &_globalGrid[i * _gridPoints1D]           // Dest
+            );
+        }
+
+        // Rank 0: Receive from others
         MPI_Request requests[_size - 1];
         int req_count = 0;
 
         for (int r_y = 0; r_y < _ranks_y; ++r_y) {
             for (int r_x = 0; r_x < _ranks_x; ++r_x) {
-                
-                if (r_y == 0 && r_x == 0) continue;
+                if (r_y == 0 && r_x == 0) continue; // Skip self
 
                 int source_rank;
                 int source_coords[2] = {r_y, r_x};
                 MPI_Cart_rank(_vcomm, source_coords, &source_rank);
                 
+                // Calculate offset in Global Grid
                 int yStart = r_y * _yPatchLength;
                 int xStart = r_x * _xPatchLength;
 
                 MPI_Irecv(
-                    &_grid[yStart * _gridPoints1D + xStart],
+                    &_globalGrid[yStart * _gridPoints1D + xStart],
                     1,
-                    patchType,
+                    globalPatchType, // Use the GLOBAL stride type here
                     source_rank,
                     0,
                     _vcomm,
@@ -226,14 +299,40 @@ void MPIConjugateGradient::solve() {
             }
         }
         MPI_Waitall(req_count, requests, MPI_STATUSES_IGNORE);
+        
+        // 3. Final Output (Optional)
+        //LOG_TRACE("Final Global Grid:\n: {}", hpc::common::to_string(_globalGrid, _gridPoints1D));
     }
 
-    MPI_Type_free(&patchType);
+    MPI_Type_free(&localPatchType);
+    MPI_Type_free(&globalPatchType);
 
     if (_rank == 0) {
-        LOG_TRACE("Final Grid:\n: {}", hpc::common::to_string(_grid, _gridPoints1D));
-        LOG_TRACE("Final b:       {}", hpc::common::to_string(_b));
+        //LOG_TRACE("Final Grid:\n: {}", hpc::common::to_string(_grid, _gridPoints1D));
+        //LOG_TRACE("Final b:       {}", hpc::common::to_string(_b));
         LOG_INFO("Number of iterations:          {} (max. {} )", i, _maxIterations);
         LOG_INFO("Final norm of residuum:        {}", delta_new);
     }
+}
+
+ConjugateGradient::vector_type MPIConjugateGradient::getGrid() const { return _globalGrid; }
+
+double MPIConjugateGradient::run() {
+    if (_rank == 0) {
+        LOG_TRACE("Matrix:\n {}", hpc::common::to_string(_globalGrid, _gridPoints1D));
+        writeData(_globalGrid, "initial_condition.dat");
+        //writeData(_b, "b.dat");
+    }
+
+    const auto start = std::chrono::high_resolution_clock::now();
+    this->solve();
+    const auto end = std::chrono::high_resolution_clock::now();
+
+    const auto elapsed_seconds = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
+
+    if (_rank == 0) {
+        writeData(_globalGrid, "solution.dat");
+        LOG_TRACE("Final Grid:\n {}", hpc::common::to_string(_globalGrid, _gridPoints1D));
+    }
+    return elapsed_seconds.count();
 }

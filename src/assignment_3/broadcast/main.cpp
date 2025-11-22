@@ -10,6 +10,8 @@
 #include "AbstractBroadcast.h"
 #include "LinearBroadcast.h"
 #include "TreeBroadcast.h"
+#include "MPIBroadcast.h"
+#include "ONBroadcast.h"
 #include "common/Logger.h"
 #include "mpi.h"
 
@@ -73,6 +75,16 @@ int main(int argc, char *argv[]) {
     const double treeBcast = benchmarkBroadcast<TreeBroadcast>(REPETITIONS, rank);
     if (rank == 0) {
         LOG_INFO("Broadcasting with Tree Broadcast,\tAverage Time {0:.8f}\t[s]", treeBcast);
+    }
+
+    const double onBcast = benchmarkBroadcast<ONBroadcast>(REPETITIONS, rank);
+    if (rank == 0) {
+        LOG_INFO("Broadcasting with ON Broadcast,\tAverage Time {0:.8f}\t[s]", onBcast);
+    }
+
+    const double mpiBcast = benchmarkBroadcast<MPIBroadcast>(REPETITIONS, rank);
+    if (rank == 0) {
+        LOG_INFO("Broadcasting with MPI Broadcast,\tAverage Time {0:.8f}\t[s]", mpiBcast);
     }
 
     MPI_Finalize();

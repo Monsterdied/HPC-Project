@@ -16,10 +16,11 @@ void LinearBroadcast::execute(std::vector<double> &data) {
   if (rank == 0){
     MPI_Request requests[size-1];
     for(int i = 1; i < size; i++){
-      MPI_Isend(data, sizeof(data), MPI_DOUBLE, i, 0, MPI_COMM_WORLD, &requests[i-1]);
+      MPI_Isend(data.data(), data.size(), MPI_DOUBLE, i, 0, MPI_COMM_WORLD, &requests[i-1]);
     }
   } else {
-    MPI_Recv(data, sizeof(data), MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);
+    MPI_Status status;
+    MPI_Recv(data.data(), data.size(), MPI_DOUBLE, 0, 0, MPI_COMM_WORLD, &status);
   }
   MPI_Barrier(MPI_COMM_WORLD);
 }

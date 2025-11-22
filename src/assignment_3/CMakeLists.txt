@@ -6,12 +6,16 @@
 # Overall Assignment 3 - Library
 ####################################################################################
 set(ASSIGNMENT_3_SRC
-#        broadcast/AbstractBroadcast.cpp
-#        broadcast/AbstractBroadcast.h
-#        broadcast/LinearBroadcast.cpp
-#        broadcast/LinearBroadcast.h
-#        broadcast/TreeBroadcast.cpp
-#        broadcast/TreeBroadcast.h
+        broadcast/AbstractBroadcast.cpp
+        broadcast/AbstractBroadcast.h
+        broadcast/LinearBroadcast.cpp
+        broadcast/LinearBroadcast.h
+        broadcast/TreeBroadcast.cpp
+        broadcast/TreeBroadcast.h
+        broadcast/MPIBroadcast.cpp
+        broadcast/MPIBroadcast.h
+        broadcast/ONBroadcast.cpp
+        broadcast/ONBroadcast.h
         conjugate_gradient/ConjugateGradient.cpp
         conjugate_gradient/ConjugateGradient.h
         conjugate_gradient/MPIConjugateGradient.cpp

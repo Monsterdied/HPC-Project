@@ -10,6 +10,8 @@
 #include "assignment_3/broadcast/AbstractBroadcast.h"
 #include "assignment_3/broadcast/LinearBroadcast.h"
 #include "assignment_3/broadcast/TreeBroadcast.h"
+#include "assignment_3/broadcast/MPIBroadcast.h"
+#include "assignment_3/broadcast/ONBroadcast.h"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 #include "mpi.h"
@@ -48,7 +50,7 @@ protected:
 };
 
 // List of Broadcast types to test
-typedef ::testing::Types<LinearBroadcast, TreeBroadcast> BroadcastTypes;
+typedef ::testing::Types<LinearBroadcast, TreeBroadcast, MPIBroadcast, ONBroadcast> BroadcastTypes;
 
 // Registering the type-parameterized test case "BroadcastTest"
 TYPED_TEST_SUITE(MPIBroadcastTest, BroadcastTypes);

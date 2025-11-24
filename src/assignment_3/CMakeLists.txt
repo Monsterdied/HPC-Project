@@ -44,11 +44,11 @@ target_link_libraries(assignment_3_pinning
 ####################################################################################
 # Exercise 3 - Broadcast
 ####################################################################################
-#add_executable(assignment_3_broadcast broadcast/main.cpp)
-#target_link_libraries(assignment_3_broadcast
-#        PRIVATE
-#        assignment_3_lib
-#)
+add_executable(assignment_3_broadcast broadcast/main.cpp)
+target_link_libraries(assignment_3_broadcast
+       PRIVATE
+       assignment_3_lib
+)
 ####################################################################################
 # Exercise 4 - Parallel Conjugate Gradient Method
 ####################################################################################

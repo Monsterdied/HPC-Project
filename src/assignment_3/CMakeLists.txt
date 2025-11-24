@@ -6,12 +6,12 @@
 # Overall Assignment 3 - Library
 ####################################################################################
 set(ASSIGNMENT_3_SRC
-        broadcast/AbstractBroadcast.cpp
-        broadcast/AbstractBroadcast.h
-        broadcast/LinearBroadcast.cpp
-        broadcast/LinearBroadcast.h
-        broadcast/TreeBroadcast.cpp
-        broadcast/TreeBroadcast.h
+#        broadcast/AbstractBroadcast.cpp
+#        broadcast/AbstractBroadcast.h
+#        broadcast/LinearBroadcast.cpp
+#        broadcast/LinearBroadcast.h
+#        broadcast/TreeBroadcast.cpp
+#        broadcast/TreeBroadcast.h
         conjugate_gradient/ConjugateGradient.cpp
         conjugate_gradient/ConjugateGradient.h
         conjugate_gradient/MPIConjugateGradient.cpp
@@ -40,11 +40,11 @@ target_link_libraries(assignment_3_pinning
 ####################################################################################
 # Exercise 3 - Broadcast
 ####################################################################################
-add_executable(assignment_3_broadcast broadcast/main.cpp)
-target_link_libraries(assignment_3_broadcast
-        PRIVATE
-        assignment_3_lib
-)
+#add_executable(assignment_3_broadcast broadcast/main.cpp)
+#target_link_libraries(assignment_3_broadcast
+#        PRIVATE
+#        assignment_3_lib
+#)
 ####################################################################################
 # Exercise 4 - Parallel Conjugate Gradient Method
 ####################################################################################
@@ -58,3 +58,17 @@ target_link_libraries(assignment_3_conjugateGradient
 # Exercise 5 - Scorep/ Scalasca
 ####################################################################################
 # TODO Do magic with assignment_3_conjugateGradient to enable profiling with scalasca/ scorep
+add_executable(assignment_3_conjugateGradient_profiled conjugate_gradient/main.cpp)
+
+target_link_libraries(assignment_3_conjugateGradient_profiled
+        PRIVATE
+        assignment_3_lib  # This lib must also be compiled with scorep-mpic++!
+        argparse::argparse
+)
+
+# Add a helper message so you don't forget to use the wrapper
+if(NOT "${CMAKE_CXX_COMPILER}" MATCHES "scorep")
+    message(STATUS "Warning: 'assignment_3_conjugateGradient_profiled' target defined,")
+    message(STATUS "         but CXX compiler does not appear to be 'scorep-mpic++'.")
+    message(STATUS "         Profiling data will not be generated unless you export CXX=scorep-mpic++.")
+endif()

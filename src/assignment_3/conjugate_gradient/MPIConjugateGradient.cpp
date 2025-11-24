@@ -7,6 +7,9 @@
  */
 
 #include "MPIConjugateGradient.h"
+#ifdef SCOREP_USER_ENABLE
+    #include <scorep/SCOREP_User.h>
+#endif
 
 MPIConjugateGradient::MPIConjugateGradient(const double meshWidth, const size_t maxIterations, const double epsilon, const int ranks_y, const int ranks_x)
     : ConjugateGradient{meshWidth, maxIterations, epsilon}, _ranks_x{ranks_x}, _ranks_y{ranks_y} {
@@ -109,6 +112,10 @@ ConjugateGradient::vector_type MPIConjugateGradient::init_local_grid() const {
 }
 
 void MPIConjugateGradient::exchange_boundaries(vector_type &grid) {
+    #ifdef SCOREP_USER_ENABLE
+        SCOREP_USER_REGION_DEFINE( halo_handle )
+        SCOREP_USER_REGION_BEGIN( halo_handle, "Halo_Exchange", SCOREP_USER_REGION_TYPE_COMMON )
+    #endif
     int north, south, east, west;
     MPI_Cart_shift(_vcomm, 0, 1, &north, &south);
     MPI_Cart_shift(_vcomm, 1, 1, &west, &east);
@@ -165,9 +172,17 @@ void MPIConjugateGradient::exchange_boundaries(vector_type &grid) {
     MPI_Waitall(req_count, requests, MPI_STATUSES_IGNORE);
 
     MPI_Type_free(&columnType);
+    #ifdef SCOREP_USER_ENABLE
+        SCOREP_USER_REGION_END( halo_handle )
+    #endif
 }
 
 void MPIConjugateGradient::solve() {
+    #ifdef SCOREP_USER_ENABLE
+        SCOREP_USER_REGION_DEFINE( iter_handle )
+        SCOREP_USER_REGION_DEFINE( calc_handle )
+        SCOREP_USER_REGION_DEFINE( reduce_handle )
+    #endif
     if (_rank == 0) {
         //LOG_TRACE("Starting grid:\n {}", hpc::common::to_string(_grid, _gridPoints1D));
         LOG_TRACE("Starting b: {}", hpc::common::to_string(_b));
@@ -207,10 +222,28 @@ void MPIConjugateGradient::solve() {
 
     size_t i = 0;
     for (; i < _maxIterations && (delta_new > delta_0); ++i) {
+        // Start measuring the individual iteration
+        #ifdef SCOREP_USER_ENABLE
+            SCOREP_USER_REGION_BEGIN( iter_handle, "CG_Iteration", SCOREP_USER_REGION_TYPE_COMMON )
+        #endif
         exchange_boundaries(d);
+         // This helps checking if some ranks are slower at math (Load Imbalance)
+        #ifdef SCOREP_USER_ENABLE
+            SCOREP_USER_REGION_BEGIN( calc_handle, "SpMV_Product", SCOREP_USER_REGION_TYPE_COMMON )
+        #endif
         product(q, d);
+        #ifdef SCOREP_USER_ENABLE
+            SCOREP_USER_REGION_END( calc_handle )
+        #endif
+        // This shows how long ranks wait for the slowest rank to finish computation
+        #ifdef SCOREP_USER_ENABLE
+            SCOREP_USER_REGION_BEGIN( reduce_handle, "Global_Reduction", SCOREP_USER_REGION_TYPE_COMMON )
+        #endif
         a_local = dotProduct(d, q);
         MPI_Allreduce(&a_local, &a, 1, MPI_DOUBLE, MPI_SUM, _vcomm);
+        #ifdef SCOREP_USER_ENABLE
+            SCOREP_USER_REGION_END( reduce_handle )
+        #endif
         a = delta_new / a;
 
         scaleAdd(_grid, d, a);
@@ -226,8 +259,15 @@ void MPIConjugateGradient::solve() {
         }
 
         delta_old = delta_new;
+                // Another reduction block here
+        #ifdef SCOREP_USER_ENABLE
+            SCOREP_USER_REGION_BEGIN( reduce_handle, "Global_Reduction", SCOREP_USER_REGION_TYPE_COMMON )
+        #endif
         delta_local = dotProduct(r, r);
         MPI_Allreduce(&delta_local, &delta_new, 1, MPI_DOUBLE, MPI_SUM, _vcomm);
+        #ifdef SCOREP_USER_ENABLE
+            SCOREP_USER_REGION_END( reduce_handle )
+        #endif
         beta = delta_new / delta_old;
 
         scale(d, beta);
@@ -237,6 +277,9 @@ void MPIConjugateGradient::solve() {
         if (_rank == 0) {
             LOG_DEBUG("Iteration: {}, Delta: {}", i, delta_new);
         }
+        #ifdef SCOREP_USER_ENABLE
+            SCOREP_USER_REGION_END( iter_handle )
+        #endif
     }
 
     //gather everything in rank 0

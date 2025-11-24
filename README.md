@@ -153,8 +153,45 @@ The program creates `.dat` files which can be visualized interactively via the s
 gnuplot
 load "plotData.gnuplot"
 ```
+##### Exercice 5.1 slaska compiling
+load the required modules 
+```bash
+module purge
+module load stack/24.5.0
+module load scalasca/2.6.1-gcc14-ompi scorep/8.4-gcc14-ompi papi/7.1.0-gcc14
+export SCOREP_WRAPPER_INSTRUMENTER_FLAGS="--thread=omp --mpp=mpi"
+
+```
+now to build the project
 
 
+```bash
+cd hpc-g2
+mkdir build_with_profiler && cd build_with_profiler
+cmake .. -DHPCLab_BUILD_ASSIGNMENT_3=TRUE -DHPCLab_BUILD_TESTS=FALSE  -DCMAKE_CXX_COMPILER=scorep-mpic++
+
+cmake --build .
+```
+##### Exercice 5.2 slaska compiling manual profiling
+load the required modules 
+```bash
+module purge
+module load stack/24.5.0
+module load scalasca/2.6.1-gcc14-ompi scorep/8.4-gcc14-ompi papi/7.1.0-gcc14
+# --nocompiler: Disable automatic function profiling (reduces overhead)
+# --user:       Enable manual #ifdef SCOREP_USER_ENABLE regions
+export SCOREP_WRAPPER_INSTRUMENTER_FLAGS="--thread=omp --mpp=mpi --nocompiler --user"
+```
+now to build the project
+
+
+```bash
+cd hpc-g2
+mkdir build_with_profiler_manual && cd build_with_profiler_manual
+cmake .. -DHPCLab_BUILD_ASSIGNMENT_3=TRUE -DHPCLab_BUILD_TESTS=FALSE -DCMAKE_CXX_COMPILER=scorep-mpic++
+cmake --build .
+```
+and now run the slurm script
 ### Assignment 4
 
 Soon :)

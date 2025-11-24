@@ -6,12 +6,12 @@
 # Overall Assignment 3 - Library
 ####################################################################################
 set(ASSIGNMENT_3_SRC
-#        broadcast/AbstractBroadcast.cpp
-#        broadcast/AbstractBroadcast.h
-#        broadcast/LinearBroadcast.cpp
-#        broadcast/LinearBroadcast.h
-#        broadcast/TreeBroadcast.cpp
-#        broadcast/TreeBroadcast.h
+        broadcast/AbstractBroadcast.cpp
+        broadcast/AbstractBroadcast.h
+        broadcast/LinearBroadcast.cpp
+        broadcast/LinearBroadcast.h
+        broadcast/TreeBroadcast.cpp
+        broadcast/TreeBroadcast.h
         conjugate_gradient/ConjugateGradient.cpp
         conjugate_gradient/ConjugateGradient.h
         conjugate_gradient/MPIConjugateGradient.cpp
@@ -40,11 +40,11 @@ target_link_libraries(assignment_3_pinning
 ####################################################################################
 # Exercise 3 - Broadcast
 ####################################################################################
-#add_executable(assignment_3_broadcast broadcast/main.cpp)
-#target_link_libraries(assignment_3_broadcast
-#        PRIVATE
-#        assignment_3_lib
-#)
+add_executable(assignment_3_broadcast broadcast/main.cpp)
+target_link_libraries(assignment_3_broadcast
+        PRIVATE
+        assignment_3_lib
+)
 ####################################################################################
 # Exercise 4 - Parallel Conjugate Gradient Method
 ####################################################################################

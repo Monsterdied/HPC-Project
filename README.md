@@ -192,7 +192,6 @@ load "plotData.gnuplot"
 
 Module-wise you require the following modules:
   ```bash
-  module load gcc
   module load llvm/19.1.7-gcc-13.3.0-pq6enok ninja/1.13.0-gcc-13.3.0-2miy4ww cmake/3.31.8-gcc-13.3.0-vm756wb cuda/12.9.0-none-none-ilyumgk
   ```
 

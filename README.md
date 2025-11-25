@@ -157,4 +157,42 @@ load "plotData.gnuplot"
 
 ### Assignment 4
 
-Soon :)
+#### Overall Tipps and Tricks
+
+- You can find helpful advice in the [SYCL Specification](https://github.khronos.org/SYCL_Reference/index.html)
+- An open-source implementation is available via [AdaptiveCpp](https://adaptivecpp.github.io/AdaptiveCpp/)
+  While the CMake system can set up AdaptiveCpp automatically, we recommend
+  installing it locally on your system
+  - Depending on the feature set you like to try, this requires a full LLVM/ Clang installation including development headers (e.g. `libclang-18-dev`)!
+  - Have a look at [LLVM's page](https://apt.llvm.org) for further references. We recommend `LLVM 18`.
+  - You might need to manually pinpoint to the LLVM library if your LLVM installation does not have a plain `libLLVM.so`
+  - An exemplary AdaptiveCpp installation could be as follows:
+### Assignment 4
+
+#### Overall Tipps and Tricks
+
+- You can find helpful advice in the [SYCL Specification](https://github.khronos.org/SYCL_Reference/index.html)
+- An open-source implementation is available via [AdaptiveCpp](https://adaptivecpp.github.io/AdaptiveCpp/)
+  While the CMake system can set up AdaptiveCpp automatically, we recommend
+  installing it locally on your system
+  - Depending on the feature set you like to try, this requires a full LLVM/ Clang installation including development headers (e.g. `libclang-18-dev`)!
+  - Have a look at [LLVM's page](https://apt.llvm.org) for further references. We recommend a modern version such as `LLVM 19` or `LLVM 20`.
+  - You might need to manually pinpoint to the LLVM library if your LLVM installation does not have a plain `libLLVM.so`
+  - An exemplary AdaptiveCpp installation could be as follows:
+  ```bash
+  git clone git@github.com:AdaptiveCpp/AdaptiveCpp.git && cd AdaptiveCpp
+  git checkout v25.10.0
+  mkdir build && cd build
+  cmake .. -G Ninja
+  cmake --build .
+  cmake --install . --prefix <path-you-chose> # use this path as CMAKE_PREFIX_PATH for assignment 4 
+  ```
+
+#### SCCS Cluster Information
+
+Module-wise you require the following modules:
+  ```bash
+  module load gcc
+  module load llvm/19.1.7-gcc-13.3.0-pq6enok ninja/1.13.0-gcc-13.3.0-2miy4ww cmake/3.31.8-gcc-13.3.0-vm756wb cuda/12.9.0-none-none-ilyumgk
+  ```
+

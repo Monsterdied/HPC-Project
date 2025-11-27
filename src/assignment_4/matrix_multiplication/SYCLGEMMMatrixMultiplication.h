@@ -7,7 +7,7 @@
  */
 
 #pragma once
-#include "CL/sycl.hpp"
+#include "sycl/sycl.hpp"
 #include "common/MatrixMultiplication.h"
 
 /**
@@ -30,6 +30,8 @@ public:
      * @return Resulting matrix C.
      */
     vector_type operator()() override;
+
+    using MatrixMultiplication<double, 32>::MatrixMultiplication;
 
 private:
     /**

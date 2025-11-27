@@ -38,6 +38,8 @@ public:
      */
     vector_type operator()() override;
 
+    using MatrixMultiplication<double, 32>::MatrixMultiplication;
+
 private:
     /**
      * @brief General Multiplication Matrix-Matrix (GEMM) function to perform matrix multiplication.

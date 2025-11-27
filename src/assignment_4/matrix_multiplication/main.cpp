@@ -11,6 +11,7 @@
 
 #include "SYCLGEMMMatrixMultiplication.h"
 #include "SYCLGEPPMatrixMultiplication.h"
+#include "SYCLGEBPMatrixMultiplication.h"
 #include "benchmark/benchmark.h"
 #include "common/MatrixMultiplication.h"
 
@@ -34,33 +35,49 @@ void benchmarkMatMul(benchmark::State &state) {
     for (auto _ : state) {
         const auto start = std::chrono::high_resolution_clock::now();
 
-        auto result = (*matMul)();
-        benchmark::DoNotOptimize(result);
+        //auto result = (*matMul)();
+        //benchmark::DoNotOptimize(result);
+        matMul->compute_only();
 
         const auto end = std::chrono::high_resolution_clock::now();
         const auto elapsed_seconds = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
         state.SetIterationTime(elapsed_seconds.count());
     }
+
+    double flops = 2.0 * size * size * size;
+
+    state.counters["GFLOPS"] = benchmark::Counter(flops / 1.0e9, benchmark::Counter::kIsIterationInvariantRate);
+
     state.SetComplexityN(static_cast<long long>(size));
 }
 
-BENCHMARK(benchmarkMatMul<MatrixMultiplication<double>>)
+/*BENCHMARK(benchmarkMatMul<MatrixMultiplication<double>>)
     ->Name("MatMul-Classic")
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
     ->Arg(1024)
-    ->Complexity();
+    ->Complexity();*/
 
 BENCHMARK(benchmarkMatMul<SYCLGEMMMatrixMultiplication>)
     ->Name("MatMul-SYCL-GEMM")
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
-    ->Arg(1024)
+    ->RangeMultiplier(2)
+    ->Range(128, 4096 * 2)
     ->Complexity();
 
 BENCHMARK(benchmarkMatMul<SYCLGEPPMatrixMultiplication>)
     ->Name("MatMul-SYCL-GEPP")
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
-    ->Arg(1024)
+    ->RangeMultiplier(2)
+    ->Range(128, 4096 * 2)
+    ->Complexity();
+
+BENCHMARK(benchmarkMatMul<SYCLGEBPMatrixMultiplication>)
+    ->Name("MatMul-SYCL-GEBP")
+    ->Iterations(10)
+    ->Unit(benchmark::kMillisecond)
+    ->RangeMultiplier(2)
+    ->Range(128, 4096 * 4)
     ->Complexity();

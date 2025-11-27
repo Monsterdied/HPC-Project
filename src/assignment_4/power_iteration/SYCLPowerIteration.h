@@ -23,6 +23,7 @@ class SYCLPowerIteration final : public PowerIteration {
 public:
 
     // TODO: You might want your own constructor to save SYCL data structures in member variables
+    using PowerIteration::PowerIteration;
 
 protected:
     /**

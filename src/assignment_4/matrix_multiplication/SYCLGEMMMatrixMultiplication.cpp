@@ -32,9 +32,9 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     int n = _n;
     int k = _k;
 
-    q.parallel_for(sycl::range<2>(m, n), [=](sycl::id<2> idx) {
-        int row = idx[0]; // i
-        int col = idx[1]; // j
+    q.parallel_for(sycl::range<2>(n, m), [=](sycl::id<2> idx) {
+        int col = idx[0]; // i
+        int row = idx[1]; // j
 
         double sum = 0.0;
         

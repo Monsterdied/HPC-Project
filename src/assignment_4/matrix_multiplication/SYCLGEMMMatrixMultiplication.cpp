@@ -21,6 +21,8 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     size_t size_b = _k * _n;
     size_t size_c = _m * _n;
 
+    const size_t TILE_SIZE = 16;
+
     double* d_A = sycl::malloc_device<double>(size_a, q);
     double* d_B = sycl::malloc_device<double>(size_b, q);
     double* d_C = sycl::malloc_device<double>(size_c, q);
@@ -32,27 +34,42 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     int n = _n;
     int k = _k;
 
-    q.parallel_for(sycl::range<2>(n, m), [=](sycl::id<2> idx) {
-        int col = idx[0]; // i
-        int row = idx[1]; // j
+    sycl::range<2> global_size(n, m); 
+    sycl::range<2> local_size(TILE_SIZE, TILE_SIZE);
 
-        double sum = 0.0;
-        
-        // Simple O(N) loop for dot product
-        for (int l = 0; l < k; ++l) {
-            // Column-Major Indexing:
-            // A[row, l] -> A[row + l * m]
-            // B[l, col] -> B[l + col * k]
-            
-            double valA = d_A[row + l * m];
-            double valB = d_B[l + col * k];
-            sum += valA * valB;
-        }
+    q.submit([&](sycl::handler &cgh) {
+        sycl::local_accessor<double, 1> tileA(sycl::range<1>(TILE_SIZE * TILE_SIZE), cgh);
+        sycl::local_accessor<double, 1> tileB(sycl::range<1>(TILE_SIZE * TILE_SIZE), cgh);
 
-        // C[row, col] -> C[row + col * m]
-        d_C[row + col * m] = sum;
+        cgh.parallel_for(sycl::nd_range<2>(global_size, local_size), [=](sycl::nd_item<2> item) {
+            size_t global_col = item.get_global_id(0);
+            size_t global_row = item.get_global_id(1);
+            size_t local_col = item.get_local_id(0);
+            size_t local_row = item.get_local_id(1);
 
-    }).wait(); // 5. Wait for the computation to finish
+            double sum = 0.0;
+
+            for (size_t tile = 0; tile < k; tile += TILE_SIZE) {
+                size_t tiled_col = tile + local_col;
+                size_t tiled_row = tile + local_row;
+
+                tileA[local_row + TILE_SIZE * local_col] = d_A[global_row + tiled_col * m];
+                tileB[local_row + TILE_SIZE * local_col] = d_B[tiled_row + global_col * k];
+
+                item.barrier(sycl::access::fence_space::local_space);
+
+                for (size_t l = 0; l < TILE_SIZE; ++l) {
+                    double valA = tileA[local_row + l * TILE_SIZE];
+                    double valB = tileB[l + local_col * TILE_SIZE];
+                    sum += valA * valB;
+                }
+
+                item.barrier(sycl::access::fence_space::local_space);
+            }
+
+            d_C[global_row + global_col * m] = sum;
+        });
+    }).wait();
 
     q.memcpy(_outputC.data(), d_C, size_c * sizeof(double)).wait();
 

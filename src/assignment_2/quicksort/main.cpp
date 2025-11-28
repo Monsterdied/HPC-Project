@@ -72,5 +72,5 @@ BENCHMARK(benchmarkQuicksort<true>)
 BENCHMARK(benchmarkQuicksort<false>)
     ->Name("QuickSort-Sequential")
     ->RangeMultiplier(10)
-    ->Range(10, 1e8)
+    ->Range(10, 1e9)
     ->Complexity(benchmark::oNLogN);

@@ -8,14 +8,18 @@
 
 #pragma once
 #include <functional>
+#include <stdexcept>
 #include "omp.h"
+#include <stdexcept>
+#include <stdint.h>
 
 namespace hpc {
 
     /**
      * Number of sub-intervals to discretize.
      */
-    constexpr size_t n = 1e6;
+    // constexpr size_t n = 1e6;
+    extern int64_t n;
 
     /**
      * Internal Implementation Details

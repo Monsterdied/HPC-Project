@@ -8,30 +8,54 @@
 
 #include "HPCMath.h"
 
+
 namespace hpc {
+    
+    int64_t n = 1e6;
 
     double detail::phi(const double x) {
-        // TODO: Implement as you probably want to use this within your atan function
-        throw std::runtime_error("TODO: Your task :)");
+      return 1.0 / (1.0 + x * x);
     }
 
     double parallel::atanCritical(double x) {
-        // TODO: Implement the atan using OpenMP Critical
-        throw std::runtime_error("TODO: Your task :)");
+      double h = x/n;
+      double half_h = h/2.0;
+      double result = 0.0;
+      #pragma omp parallel shared(result), firstprivate(n, half_h, h)
+      {
+        double local_result = 0.0;
+        #pragma omp for
+        for(int64_t i = 0; i < n; i++){
+          local_result += detail::phi(h * i + half_h) * h;
+        }
+        #pragma omp critical
+        result += local_result;
+      }
+      return result;
     }
 
     double parallel::atanReduction(double x) {
-        // TODO: Implement the atan using an OpenMP Reduction
-        throw std::runtime_error("TODO: Your task :)");
+      double h = x/n;
+      double half_h = h/2.0;
+      double result = 0.0;
+      #pragma omp parallel for reduction(+:result), firstprivate(n, half_h, h)
+      for(int64_t i = 0; i < n; i++){
+        result += detail::phi(h * i + half_h) * h;
+      }
+      return result;
     }
 
     double serial::atan(double x) {
-        // TODO: Implement the atan using Serial Execution
-        throw std::runtime_error("TODO: Your task :)");
+      double h = x/n;
+      double half_h = h/2.0;
+      double result = 0.0;
+      for(int64_t i = 0; i < n; i++){
+        result += detail::phi(h * i + half_h) * h;
+      }
+      return result;
     }
 
     double pi(const std::function<double(double)> &atan) {
-        //TODO: Implement a function approximating PI using your arctan function
-        throw std::runtime_error("TODO: Your task :)");
+      return 4*atan(1);
     }
 } // namespace hpc

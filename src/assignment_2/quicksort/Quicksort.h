@@ -13,6 +13,8 @@
 #include <vector>
 #include "common/TypeDefinitions.h"
 #include "omp.h"
+#include <iostream>
+#include <climits>
 
 namespace hpc {
 
@@ -20,7 +22,41 @@ namespace hpc {
      * @brief Minimum default task size for parallel processing.
      */
     constexpr size_t MIN_DEFAULT_TASK_SIZE = 1000;
+    template <Comparable Element>
+    int partition(std::vector<Element> &arr, int low, int pivot_index) {
+    
+        // choose the pivot
+        Element pivot = arr[pivot_index];
+        // initialize index of smaller element
+        int i = low - 1;
 
+        for (int j = low; j <= pivot_index - 1; j++) {
+            if (arr[j] < pivot) {
+                i++;
+                std::swap(arr[i], arr[j]);
+            }
+        }
+        
+        // move pivot after smaller elements and return index
+        std::swap(arr[i + 1], arr[pivot_index]);  
+        return i + 1;
+    }
+
+    // the Recursive quicksort
+    template <Comparable Element>
+    void quickSortRecursive(std::vector<Element>& arr, int low, int pivot_index,long minTaskSize) {
+        //std::cout << "low: " << low << " pivot_index: " << pivot_index << minTaskSize<< std::endl;
+        if (low < pivot_index) {
+            // pivot_index is the partition return index of new_pivot
+            int new_pivot  = partition(arr, low, pivot_index);
+
+            #pragma omp task shared(arr) final(new_pivot - low < minTaskSize)
+            quickSortRecursive(arr, low, new_pivot - 1,minTaskSize);
+
+            #pragma omp task shared(arr) final(pivot_index - new_pivot < minTaskSize)
+            quickSortRecursive(arr, new_pivot + 1, pivot_index,minTaskSize);
+        }
+    }
     /**
      * @brief Performs an in-place quicksort on a vector of elements.
      *
@@ -37,8 +73,23 @@ namespace hpc {
     template <Comparable Element>
     void quicksort(std::vector<Element> &vector,
                    const std::optional<long> &minTaskSize = std::make_optional(MIN_DEFAULT_TASK_SIZE)) {
-        // TODO: Implement Quicksort using OpenMP task parallelization. You may use helper methods (also recommended)
-        throw std::runtime_error("TODO: Your task :)");
+            long minTaskSizeValue = 0;
+            if (std::nullopt == minTaskSize) {
+                minTaskSizeValue = LONG_MAX -1;
+            }else{
+                minTaskSizeValue = minTaskSize.value();
+                int nThreads = omp_get_max_threads();
+                int bestClause = (vector.size())/(nThreads)*0.2;
+                minTaskSizeValue = bestClause;
+            }
+            //std::cout << "minTaskSizeValue: " << minTaskSizeValue << std::endl;
+            #pragma omp parallel
+            {
+                #pragma omp single nowait
+                quickSortRecursive(vector, 0, vector.size() - 1, minTaskSizeValue);
+                //#pragma omp taskwait
+            }
     }
+
 
 } // namespace hpc

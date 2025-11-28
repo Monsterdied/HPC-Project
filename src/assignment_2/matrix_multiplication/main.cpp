@@ -36,7 +36,7 @@ void benchmarkMatMul(benchmark::State &state) {
         matMul = std::make_unique<MatrixMultiplicationType>(size, SEED);
     } else {
         // TODO: Adapt these parameters according to your machine (TRY OUT! - There is no single solution)
-        matMul = std::make_unique<MatrixMultiplicationType>(size, size / 32, 16, 2, SEED);
+        matMul = std::make_unique<MatrixMultiplicationType>(size, 688, 192, size, state.range(1), state.range(2), SEED);
     }
 
     for (auto _ : state) {
@@ -73,9 +73,36 @@ BENCHMARK(benchmarkMatMul<OMPMatrixMultiplication>)
  */
 BENCHMARK(benchmarkMatMul<OMPLoopAVXMatrixMultiplication>)
     ->Name("OMP-Loop-AVX-MatMul-Double")
-    ->Iterations(10)
+    ->Iterations(15)
     ->Unit(benchmark::kMillisecond)
-    ->Arg(4096)
+    ->Args({4096, 56/1, 1})
+    ->Args({4096, 56/2, 2})
+    ->Args({4096, 56/4, 4})
+    ->Args({4096, 56/7, 7})
+    ->Args({4096, 56/8, 8})
+    ->Args({4096, 56/14, 14})
+    ->Args({4096, 56/28, 28})
+    ->Args({4096*2, 56/1, 1})
+    ->Args({4096*2, 56/2, 2})
+    ->Args({4096*2, 56/4, 4})
+    ->Args({4096*2, 56/7, 7})
+    ->Args({4096*2, 56/8, 8})
+    ->Args({4096*2, 56/14, 14})
+    ->Args({4096*2, 56/28, 28})
+    ->Args({4096*4, 56/1, 1})
+    ->Args({4096*4, 56/2, 2})
+    ->Args({4096*4, 56/4, 4})
+    ->Args({4096*4, 56/7, 7})
+    ->Args({4096*4, 56/8, 8})
+    ->Args({4096*4, 56/14, 14})
+    ->Args({4096*4, 56/28, 28})
+    ->Args({4096*8, 56/1, 1})
+    ->Args({4096*8, 56/2, 2})
+    ->Args({4096*8, 56/4, 4})
+    ->Args({4096*8, 56/7, 7})
+    ->Args({4096*8, 56/8, 8})
+    ->Args({4096*8, 56/14, 14})
+    ->Args({4096*8, 56/28, 28})
     ->Complexity();
 
 /**
@@ -86,7 +113,15 @@ BENCHMARK(benchmarkMatMul<OMPLoopAVXMatrixMultiplication>)
  */
 BENCHMARK(benchmarkMatMul<OMPTaskAVXMatrixMultiplication>)
     ->Name("OMP-Task-AVX-MatMul-Double")
-    ->Iterations(10)
+    ->Iterations(15)
     ->Unit(benchmark::kMillisecond)
-    ->Arg(4096)
+    ->ArgsProduct({
+        { 4096, 4096*2, 4096*4, 4096*8 }, // Matrix sizes
+
+        {64},
+        
+        // List 3 (for state.range(2)): CUTOFF_SIZE
+        // Generates: {16, 32, 64}
+        {2}
+    })
     ->Complexity();

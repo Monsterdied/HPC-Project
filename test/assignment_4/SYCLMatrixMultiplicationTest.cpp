@@ -21,7 +21,7 @@ class SYCLMatrixMultiplicationTest : public ::testing::TestWithParam<int> {
 public:
     static constexpr double TEST_EPSILON = 1e-10;
     static constexpr unsigned int SEED = 42;
-    static constexpr std::array<int, 4> TESTING_SIZE{/*16, 32,*/ 64, 128, 256, 512};
+    static constexpr std::array<int, 4> TESTING_SIZE{/*16, 32, 64,*/ 128, 256, 512, 1024};
     static inline std::array<std::vector<double, AlignedAllocator<double, 8>>, 4> EXPECTED_RESULTS{};
 
     static void SetUpTestSuite() {

@@ -44,23 +44,24 @@ void benchmarkMatMul(benchmark::State &state) {
     state.SetComplexityN(static_cast<long long>(size));
 }
 
-BENCHMARK(benchmarkMatMul<MatrixMultiplication<double>>)
+/*BENCHMARK(benchmarkMatMul<MatrixMultiplication<double>>)
     ->Name("MatMul-Classic")
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
     ->Arg(1024)
-    ->Complexity();
+    ->Complexity();*/
 
 BENCHMARK(benchmarkMatMul<SYCLGEMMMatrixMultiplication>)
     ->Name("MatMul-SYCL-GEMM")
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
-    ->Arg(1024)
+    ->RangeMultiplier(2)
+    ->Range(128, 4096)
     ->Complexity();
 
-BENCHMARK(benchmarkMatMul<SYCLGEPPMatrixMultiplication>)
+/*BENCHMARK(benchmarkMatMul<SYCLGEPPMatrixMultiplication>)
     ->Name("MatMul-SYCL-GEPP")
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
     ->Arg(1024)
-    ->Complexity();
+    ->Complexity();*/

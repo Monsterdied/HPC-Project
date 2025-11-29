@@ -9,7 +9,7 @@
 
 #include "SYCLGEMMMatrixMultiplication.h"
 
-MatrixMultiplication<double, 32>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
+MatrixMultiplication<double, 32, USMAllocator<double>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
     gemm();
     return _outputC;
 }
@@ -29,12 +29,15 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     size_t size_b = _k * _n;
     size_t size_c = _m * _n;
 
-    double* d_A = sycl::malloc_device<double>(size_a, q);
-    double* d_B = sycl::malloc_device<double>(size_b, q);
-    double* d_C = sycl::malloc_device<double>(size_c, q);
+    //double* d_A = sycl::malloc_device<double>(size_a, q); no longer needed with custom allocator
+    //double* d_B = sycl::malloc_device<double>(size_b, q);
+    //double* d_C = sycl::malloc_device<double>(size_c, q);
+    double* d_A = _inputA.data();
+    double* d_B = _inputB.data();
+    double* d_C = _outputC.data();
 
-    q.memcpy(d_A, _inputA.data(), size_a * sizeof(double)).wait();
-    q.memcpy(d_B, _inputB.data(), size_b * sizeof(double)).wait();
+    //q.memcpy(d_A, _inputA.data(), size_a * sizeof(double)).wait();
+    //q.memcpy(d_B, _inputB.data(), size_b * sizeof(double)).wait();
 
     int m = _m;
     int n = _n;
@@ -117,9 +120,9 @@ void SYCLGEMMMatrixMultiplication::gemm() {
         });
     }).wait();
 
-    q.memcpy(_outputC.data(), d_C, size_c * sizeof(double)).wait();
+    //q.memcpy(_outputC.data(), d_C, size_c * sizeof(double)).wait();
 
-    sycl::free(d_A, q);
-    sycl::free(d_B, q);
-    sycl::free(d_C, q);
+    //sycl::free(d_A, q);
+    //sycl::free(d_B, q);
+    //sycl::free(d_C, q);
 }

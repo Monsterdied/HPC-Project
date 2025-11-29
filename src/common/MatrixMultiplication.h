@@ -30,12 +30,13 @@
  * @tparam Alignment The memory alignment used for the vectors.
  *
  */
-template <typename FloatType, size_t Alignment = alignof(FloatType)>
+template <typename FloatType, size_t Alignment = alignof(FloatType), typename Allocator = AlignedAllocator<FloatType, Alignment>>
 class MatrixMultiplication {
 
 public:
     /** A type alias for a vector with aligned allocator. */
-    using vector_type = aligned_vector<FloatType, Alignment>;
+    //using vector_type = aligned_vector<FloatType, Alignment>;
+    using vector_type = std::vector<FloatType, Allocator>;
 
     /** A type alias for the floating-point type used for matrix elements. */
     using value_type = FloatType;

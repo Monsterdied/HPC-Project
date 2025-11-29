@@ -9,13 +9,14 @@
 #pragma once
 #include "sycl/sycl.hpp"
 #include "common/MatrixMultiplication.h"
+#include "common/USMAllocator.h"
 
 /**
  * @class SYCLGEMMMatrixMultiplication
  * @brief Implements matrix multiplication by using a SYCL kernel over the total
  * of both input matrices
  */
-class SYCLGEMMMatrixMultiplication final : public MatrixMultiplication<double, 32> {
+class SYCLGEMMMatrixMultiplication final : public MatrixMultiplication<double, 32, USMAllocator<double>> {
 
     /** Overall matrix size. */
     int _s;
@@ -31,7 +32,7 @@ public:
      */
     vector_type operator()() override;
 
-    using MatrixMultiplication<double, 32>::MatrixMultiplication;
+    using MatrixMultiplication<double, 32, USMAllocator<double>>::MatrixMultiplication;
 
 private:
     /**

@@ -9,7 +9,7 @@
 
 #include "SYCLGEPPMatrixMultiplication.h"
 
-MatrixMultiplication<double, 32>::vector_type SYCLGEPPMatrixMultiplication::operator()() {
+MatrixMultiplication<double, 32, USMAllocator<double>>::vector_type SYCLGEPPMatrixMultiplication::operator()() {
     gemm(_inputA.data(), _inputB.data());
     return _outputC;
 }

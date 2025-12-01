@@ -34,8 +34,8 @@ void SYCLGEMMMatrixMultiplication::gemm() {
 
     q.submit([&](sycl::handler &cgh) {
         cgh.parallel_for(sycl::nd_range<2>(global_range, local_range), [=](sycl::nd_item<2> item) {
-            const size_t x = item.get_global_id(1); 
-            const size_t y = item.get_global_id(0);
+            const size_t y = item.get_global_id(1); 
+            const size_t x = item.get_global_id(0);
 
             double sum = 0.0;
             for (int i = 0; i < k; ++i) {

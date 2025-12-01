@@ -16,7 +16,7 @@
  * @brief Implements matrix multiplication by using a SYCL kernel over the total
  * of both input matrices
  */
-class SYCLGEMMMatrixMultiplication final : public MatrixMultiplication<double, 32, USMAllocator<double>> {
+class SYCLGEMMMatrixMultiplication final : public MatrixMultiplication<float, 32, USMAllocator<float>> {
 
     /** Overall matrix size. */
     int _s;
@@ -32,7 +32,7 @@ public:
      */
     vector_type operator()() override;
 
-    using MatrixMultiplication<double, 32, USMAllocator<double>>::MatrixMultiplication;
+    using MatrixMultiplication<float, 32, USMAllocator<float>>::MatrixMultiplication;
 
 private:
     /**

@@ -9,7 +9,7 @@
 
 #include "SYCLGEMMMatrixMultiplication.h"
 
-MatrixMultiplication<double, 32, USMAllocator<double>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
+MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
     gemm();
     return _outputC;
 }
@@ -21,9 +21,9 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     size_t size_b = _k * _n;
     size_t size_c = _m * _n;
 
-    double* d_A = _inputA.data();
-    double* d_B = _inputB.data();
-    double* d_C = _outputC.data();
+    float* d_A = _inputA.data();
+    float* d_B = _inputB.data();
+    float* d_C = _outputC.data();
 
     int m = _m;
     int n = _n;
@@ -37,7 +37,7 @@ void SYCLGEMMMatrixMultiplication::gemm() {
             const size_t y = item.get_global_id(1); 
             const size_t x = item.get_global_id(0);
 
-            double sum = 0.0;
+            float sum = 0.0;
             for (int i = 0; i < k; ++i) {
                 sum += d_A[i * m + y] * d_B[x * k + i];
             }

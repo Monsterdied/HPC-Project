@@ -19,9 +19,10 @@ void SYCLGEMMMatrixMultiplication::gemm() {
 
     const size_t BM = 128;
     const size_t BN = 128;
-    const size_t BK = 8;
+    const size_t BK = 16;
     const size_t TM = 8;
     const size_t TN = 8;
+    const size_t padding = 1;
 
     const size_t threadsPerBlock = (BM * BN) / (TM * TN);
 
@@ -47,8 +48,8 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     sycl::range<2> global_range(n / BN, (m / BM) * threadsPerBlock);
 
     q.submit([&](sycl::handler &cgh) {
-        sycl::local_accessor<double, 1> As(sycl::range<1>(BM * BK), cgh);
-        sycl::local_accessor<double, 1> Bs(sycl::range<1>(BK * BN), cgh);
+        sycl::local_accessor<double, 1> As(sycl::range<1>((BM + padding) * BK), cgh);
+        sycl::local_accessor<double, 1> Bs(sycl::range<1>((BK + padding) * BN), cgh);
 
         cgh.parallel_for(sycl::nd_range<2>(global_range, local_range), [=](sycl::nd_item<2> item) {
             
@@ -76,7 +77,7 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                     int load_idx = tid + i * threadsPerBlock;
                     int innerRowA = load_idx % BM;
                     int innerColA = load_idx / BM;
-                    As[innerRowA + innerColA * BM] = d_A[(row_offset + innerRowA) + (bkIdx + innerColA) * m];
+                    As[innerRowA + innerColA * (BM + padding)] = d_A[(row_offset + innerRowA) + (bkIdx + innerColA) * m];
                 }
 
                 for (int i = 0; i < iters_b; ++i) {
@@ -84,7 +85,7 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                     int innerRowB = load_idx % BK;
                     int innerColB = load_idx / BK;
 
-                    Bs[innerRowB + innerColB * BK] = d_B[(bkIdx + innerRowB) + (col_offset + innerColB) * k];
+                    Bs[innerRowB + innerColB * (BK + padding)] = d_B[(bkIdx + innerRowB) + (col_offset + innerColB) * k];
                 }
 
                 item.barrier(sycl::access::fence_space::local_space);
@@ -92,11 +93,11 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 for (int dotIdx = 0; dotIdx < BK; ++dotIdx) {
                     
                     for (int i = 0; i < TM; ++i) {
-                        regM[i] = As[(threadRow * TM + i) + dotIdx * BM];
+                        regM[i] = As[(threadRow * TM + i) + dotIdx * (BM + padding)];
                     }
 
                     for (int i = 0; i < TN; ++i) {
-                        regN[i] = Bs[dotIdx + (threadCol * TN + i) * BK];
+                        regN[i] = Bs[dotIdx + (threadCol * TN + i) * (BK + padding)];
                     }
 
                     for (int resIdxM = 0; resIdxM < TM; ++resIdxM) {

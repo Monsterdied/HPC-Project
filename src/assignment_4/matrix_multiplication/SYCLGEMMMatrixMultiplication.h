@@ -21,7 +21,7 @@ class SYCLGEMMMatrixMultiplication final : public MatrixMultiplication<double, 3
     int _s;
 
 public:
-
+    using MatrixMultiplication::MatrixMultiplication;
     /**
      * @brief Overloaded operator() to perform matrix multiplication.
      *

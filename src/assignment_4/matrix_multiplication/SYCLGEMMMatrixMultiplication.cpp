@@ -60,11 +60,17 @@ void SYCLGEMMMatrixMultiplication::gemm() {
             float threadResults[TM * TN] = {0.0};
             float regM[TM] = {0.0};
             float regN[TN] = {0.0};
+
+            const sycl::float4* A_vec = reinterpret_cast<const sycl::float4*>(d_A);
+            const sycl::float4* B_vec = reinterpret_cast<const sycl::float4*>(d_B);
+            sycl::float4* As_vec = reinterpret_cast<sycl::float4*>(As.get_multi_ptr<sycl::access::decorated::no>().get());
+            sycl::float4* Bs_vec = reinterpret_cast<sycl::float4*>(Bs.get_multi_ptr<sycl::access::decorated::no>().get());
+
             for (size_t bkIdx = 0; bkIdx < k; bkIdx += BK) {
                 //As[innerColA * BM + innerRowA] = d_A[(bkIdx + innerColA) * m + innerRowA + global_row];
                 //Bs[innerColB * BK + innerRowB] = d_B[(innerColB + global_col) * k + (bkIdx + innerRowB)];
 
-                for (size_t loadOffset = 0; loadOffset < 4; ++loadOffset) {
+                /*for (size_t loadOffset = 0; loadOffset < 4; ++loadOffset) {
                     size_t idx, row, col;
 
                     idx = tid + loadOffset * NUM_THREADS;
@@ -75,7 +81,21 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                     row = idx % BK;
                     col = idx / BK;
                     Bs[col * BK + row] = d_B[(col + global_col) * k + (bkIdx + row)];
-                }
+                }*/
+
+                size_t vectors = BM / 4;
+                size_t row = tid % vectors;
+                size_t col = tid / vectors;
+
+                size_t index = (bkIdx + col) * (m / 4) + (global_row / 4 + row);
+                As_vec[tid] = A_vec[index];
+
+                vectors = BK / 4;
+                row = tid % vectors;
+                col = tid / vectors;
+
+                index = (col + global_col) * (k / 4) + (bkIdx / 4 + row);
+                Bs_vec[tid] = B_vec[index];
 
                 item.barrier(sycl::access::fence_space::local_space);
 
@@ -98,11 +118,35 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 item.barrier(sycl::access::fence_space::local_space);
             }
 
-            for (int resIdxM = 0; resIdxM < TM; ++resIdxM) {
+            /*for (int resIdxM = 0; resIdxM < TM; ++resIdxM) {
                 for (int resIdxN = 0; resIdxN < TN; ++resIdxN) {
                     d_C[(global_col + local_col + resIdxN) * m + (global_row + local_row + resIdxM)] = threadResults[resIdxM * TN + resIdxN];
                 }
-            }
+            }*/
+           sycl::float4* C_vec = reinterpret_cast<sycl::float4*>(d_C);
+
+           for (size_t resIdxN = 0; resIdxN < TN; ++resIdxN) {
+            size_t col = global_col + local_col + resIdxN;
+            size_t row = global_row + local_row;
+
+            sycl::float4 vec1;
+            vec1.x() = threadResults[0 * TN + resIdxN];
+            vec1.y() = threadResults[1 * TN + resIdxN];
+            vec1.z() = threadResults[2 * TN + resIdxN];
+            vec1.w() = threadResults[3 * TN + resIdxN];
+            
+            size_t vec_idx_1 = col * (m / 4) + (row / 4);
+            C_vec[vec_idx_1] = vec1;
+
+            sycl::float4 vec2;
+            vec2.x() = threadResults[4 * TN + resIdxN];
+            vec2.y() = threadResults[5 * TN + resIdxN];
+            vec2.z() = threadResults[6 * TN + resIdxN];
+            vec2.w() = threadResults[7 * TN + resIdxN];
+
+            size_t vec_idx_2 = col * (m / 4) + (row / 4) + 1;
+            C_vec[vec_idx_2] = vec2;
+           }
         });
     }).wait();
 

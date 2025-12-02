@@ -26,6 +26,8 @@ int main(int argc, char *argv[]) {
     parser.add_argument("--meshwidth").help("Width of the mesh (e.g. 0.125)").scan<'g', double>();
     parser.add_argument("--maxIterations").help("Maximum number of iterations (e.g. 100)").scan<'i', size_t>();
     parser.add_argument("--epsilon").help("Convergence criteria (e.g. 1e-4)").scan<'g', double>();
+    parser.add_argument("--ranks_y").help("Number of MPI ranks in Y direction (e.g. 2)").scan<'i', int>();
+    parser.add_argument("--ranks_x").help("Number of MPI ranks in X direction (e.g. 2)").scan<'i', int>();
     parser.add_argument("-h", "--help").help("Shows help message and exits").flag();
     try {
         parser.parse_args(argc, argv);
@@ -35,6 +37,8 @@ int main(int argc, char *argv[]) {
         const double meshWidth = parser.get<double>("meshwidth");
         const size_t maxIterations = parser.get<size_t>("maxIterations");
         const double epsilon = parser.get<double>("epsilon");
+        const int ranks_y = parser.get<int>("ranks_y");
+        const int ranks_x = parser.get<int>("ranks_x");
 
         double singleTime{0.0};
         if (rank == 0) {
@@ -45,11 +49,12 @@ int main(int argc, char *argv[]) {
 
             LOG_INFO("################# ConjugateGradient ################");
             ConjugateGradient solver{meshWidth, maxIterations, epsilon};
+            solver.initialize();
             singleTime = solver.run();
             LOG_INFO("################ MPI ConjugateGradient ##############");
         }
 
-        MPIConjugateGradient solver{meshWidth, maxIterations, epsilon};
+        MPIConjugateGradient solver{meshWidth, maxIterations, epsilon, ranks_y, ranks_x};
         const double mpiTime = solver.run();
         if (rank == 0) {
             LOG_INFO("################# Result ################");

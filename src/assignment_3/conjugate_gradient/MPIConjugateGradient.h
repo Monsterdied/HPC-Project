@@ -19,7 +19,12 @@
 class MPIConjugateGradient final : public ConjugateGradient {
 
 public:
+    MPIConjugateGradient(const double meshWidth, const size_t maxIterations, const double epsilon, const int ranks_y, const int ranks_x);
     using ConjugateGradient::ConjugateGradient;
+
+    vector_type getGrid() const override;
+
+    double run() override;
 
 protected:
     /**
@@ -27,4 +32,17 @@ protected:
      * processes.
      */
     void solve() override;
+
+private:
+    MPI_Comm _vcomm;
+    int _coords[2];
+    int _xPatchLength;
+    int _yPatchLength;
+    int _ranks_x;
+    int _ranks_y;
+
+    vector_type _globalGrid;
+
+    void exchange_boundaries(vector_type &grid);
+    vector_type init_local_grid() const;
 };

@@ -13,8 +13,8 @@ ConjugateGradient::ConjugateGradient(const double meshWidth, const size_t maxIte
       _maxIterations{maxIterations},
       _epsilon{epsilon},
       _gridPoints1D{static_cast<std::size_t>(1.0 / meshWidth) + 1},
-      _grid{this->init_grid()},
-      _b(_gridPoints1D * _gridPoints1D, 0.0),
+      //_grid{this->init_grid()},
+      //_b(_gridPoints1D * _gridPoints1D, 0.0),
       _yPatchStart{0},
       _yPatchEnd{_gridPoints1D},
       _xPatchStart{0},
@@ -27,9 +27,25 @@ ConjugateGradient::ConjugateGradient(const double meshWidth, const size_t maxIte
       _size{0} {
     MPI_Comm_rank(MPI_COMM_WORLD, &_rank);
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
+
+    _localGridPoints1D = _gridPoints1D;
+    _yLocalPatchStart = _yPatchStart;
+    _yLocalPatchEnd = _yPatchEnd;
+    _xLocalPatchStart = _xPatchStart;
+    _xLocalPatchEnd = _xPatchEnd;
+    _xLocalInnerStart = _xInnerStart;
+    _xLocalInnerEnd = _xInnerEnd;
+    _yLocalInnerStart = _yInnerStart;
+    _yLocalInnerEnd = _yInnerEnd;
+
     if (_rank == 0) {
         LOG_DEBUG("Grid points per dimension: {}", _gridPoints1D);
     }
+}
+
+void ConjugateGradient::initialize() {
+    _grid = this->init_grid();
+    _b = vector_type(_gridPoints1D * _gridPoints1D, 0.0);
 }
 
 ConjugateGradient::vector_type ConjugateGradient::init_grid() const {
@@ -72,27 +88,27 @@ double ConjugateGradient::run() {
 ConjugateGradient::vector_type ConjugateGradient::getGrid() const { return _grid; }
 
 ConjugateGradient::vector_type &ConjugateGradient::copy(vector_type &dest, const vector_type &src) const {
-    for (size_t i = _yPatchStart; i < _yPatchEnd; i++) {
-        std::copy_n(&src[i * _gridPoints1D + _xPatchStart], _xPatchEnd - _xPatchStart,
-                    &dest[i * _gridPoints1D + _xPatchStart]);
+    for (size_t i = _yLocalPatchStart; i < _yLocalPatchEnd; i++) {
+        std::copy_n(&src[i * _localGridPoints1D + _xLocalPatchStart], _xLocalPatchEnd - _xLocalPatchStart,
+                    &dest[i * _localGridPoints1D + _xLocalPatchStart]);
     }
     return dest;
 }
 
 double ConjugateGradient::dotProduct(const vector_type &src1, const vector_type &src2) const {
     double result = 0.0;
-    for (size_t i = _yInnerStart; i < _yInnerEnd; i++) {
-        for (size_t j = _xInnerStart; j < _xInnerEnd; j++) {
-            result += src1[i * _gridPoints1D + j] * src2[i * _gridPoints1D + j];
+    for (size_t i = _yLocalInnerStart; i < _yLocalInnerEnd; i++) {
+        for (size_t j = _xLocalInnerStart; j < _xLocalInnerEnd; j++) {
+            result += src1[i * _localGridPoints1D + j] * src2[i * _localGridPoints1D + j];
         }
     }
     return result;
 }
 
 ConjugateGradient::vector_type &ConjugateGradient::scale(vector_type &dest, const double scalar) const {
-    for (size_t i = _yInnerStart; i < _yInnerEnd; i++) {
-        for (size_t j = _xInnerStart; j < _xInnerEnd; j++) {
-            dest[i * _gridPoints1D + j] *= scalar;
+    for (size_t i = _yLocalInnerStart; i < _yLocalInnerEnd; i++) {
+        for (size_t j = _xLocalInnerStart; j < _xLocalInnerEnd; j++) {
+            dest[i * _localGridPoints1D + j] *= scalar;
         }
     }
     return dest;
@@ -100,20 +116,20 @@ ConjugateGradient::vector_type &ConjugateGradient::scale(vector_type &dest, cons
 
 ConjugateGradient::vector_type &ConjugateGradient::scaleAdd(vector_type &dest, const vector_type &src,
                                                             const double scalar) const {
-    for (size_t i = _yInnerStart; i < _yInnerEnd; i++) {
-        for (size_t j = _xInnerStart; j < _xInnerEnd; j++) {
-            dest[i * _gridPoints1D + j] += scalar * src[i * _gridPoints1D + j];
+    for (size_t i = _yLocalInnerStart; i < _yLocalInnerEnd; i++) {
+        for (size_t j = _xLocalInnerStart; j < _xLocalInnerEnd; j++) {
+            dest[i * _localGridPoints1D + j] += scalar * src[i * _localGridPoints1D + j];
         }
     }
     return dest;
 }
 
 ConjugateGradient::vector_type &ConjugateGradient::product(vector_type &dest, vector_type &grid) {
-    for (size_t i = _yInnerStart; i < _yInnerEnd; i++) {
-        for (size_t j = _xInnerStart; j < _xInnerEnd; j++) {
-            dest[i * _gridPoints1D + j] = (4.0 * grid[i * _gridPoints1D + j] - grid[(i + 1) * _gridPoints1D + j] -
-                                           grid[(i - 1) * _gridPoints1D + j] - grid[i * _gridPoints1D + j + 1] -
-                                           grid[i * _gridPoints1D + j - 1]) *
+    for (size_t i = _yLocalInnerStart; i < _yLocalInnerEnd; i++) {
+        for (size_t j = _xLocalInnerStart; j < _xLocalInnerEnd; j++) {
+            dest[i * _localGridPoints1D + j] = (4.0 * grid[i * _localGridPoints1D + j] - grid[(i + 1) * _localGridPoints1D + j] -
+                                           grid[(i - 1) * _localGridPoints1D + j] - grid[i * _localGridPoints1D + j + 1] -
+                                           grid[i * _localGridPoints1D + j - 1]) *
                                           (_meshWidth * _meshWidth);
         }
     }

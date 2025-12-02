@@ -48,6 +48,11 @@ protected:
     size_t _xPatchStart, _xPatchEnd; ///< start and end indices for X patch
     size_t _yInnerStart, _yInnerEnd; ///< start and end indices for inner Y patch
     size_t _xInnerStart, _xInnerEnd; ///< start and end indices for inner X patch
+    size_t _yLocalPatchStart, _yLocalPatchEnd; ///< local start and end indices for Y patch
+    size_t _xLocalPatchStart, _xLocalPatchEnd; ///< local start and end indices for X patch
+    size_t _xLocalInnerStart, _xLocalInnerEnd; ///< local start and end indices for inner X patch
+    size_t _yLocalInnerStart, _yLocalInnerEnd; ///< local start and end indices for inner Y patch
+    size_t _localGridPoints1D;               ///< number of local grid points in one dimension
 
     int _rank; ///< rank of the MPI process
     int _size; ///< size of the MPI communicator
@@ -72,14 +77,16 @@ public:
      *
      * @return Elapsed Time in seconds for running the solver
      */
-    double run();
+    virtual double run();
 
     /**
      * Returns the Grid of the Conjugated Gradient Method which either contains the initial values
      * or the solution after a call of run()
      * @return vector of doubles
      */
-    [[nodiscard]] vector_type getGrid() const;
+    [[nodiscard]] virtual vector_type getGrid() const;
+
+    void initialize();
 
 protected:
     /**
@@ -133,7 +140,6 @@ protected:
      */
     virtual void solve();
 
-private:
     /**
      * @brief Initializes the grid vector.
      *

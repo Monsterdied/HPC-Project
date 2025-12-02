@@ -26,7 +26,7 @@ class SYCLGEMMMatrixMultiplication final : public MatrixMultiplication<float, 32
     sycl::queue _q;
 
 public:
-
+    using MatrixMultiplication::MatrixMultiplication;
     /**
      * @brief Overloaded operator() to perform matrix multiplication.
      *

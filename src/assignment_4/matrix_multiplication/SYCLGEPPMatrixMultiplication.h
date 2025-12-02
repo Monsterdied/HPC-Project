@@ -33,7 +33,7 @@ class SYCLGEPPMatrixMultiplication final : public MatrixMultiplication<float, 32
     int _panelSize = 32;
 
 public:
-
+    using MatrixMultiplication::MatrixMultiplication;
     /**
      * @brief Overloaded operator() to perform matrix multiplication.
      *

@@ -75,9 +75,29 @@ namespace hpc::heat {
         performFVStencil(_curValues, _prevValues, _numberOfCellsPerDirection, _cellSize, _diffusivity, _deltaT);
     }
 
+    NaivSYCLStrategy::NaivSYCLStrategy(const unsigned int cells, const std::array<double, 2> &domainSize,
+                       const std::array<double, 2> &domainOffset, const double diffusivity, const double tEnd,
+                       const double plotDt, const bool printVtk)
+        : Strategy(cells, domainSize, domainOffset, diffusivity, tEnd, plotDt, printVtk),
+          _prevValues_device{sycl::malloc_device<double>((2 + _numberOfCellsPerDirection[0]) * (_numberOfCellsPerDirection[1] + 2), _queue)},
+          _curValues_device{sycl::malloc_device<double>(_numberOfCellsPerDirection[0] * _numberOfCellsPerDirection[1])}
+        {}
+    NaivSYCLStrategy::~NaivSYCLStrategy(){
+        sycl::free(_prevValues_device, _queue);
+        sycl::free(_curValues_device, _queue);
+    }
+
     void NaivSYCLStrategy::loop() {
-        // TODO: You task! For the naive SYCl strategy it should be sufficient to just change values here.
-        throw std::runtime_error("TODO: Your task :)");
+        // Copy current values to previous values with halo
+        copyValues(_curValues, _prevValues, _numberOfCellsPerDirection);
+        // Apply boundary conditions to the halo
+        apply_boundary_conditions_to_halo(_prevValues, _numberOfCellsPerDirection);
+        //Copy data to device
+        _queue.copy(_prevValues.data(), _prevValues_device, _prevValues.size());
+        // Apply the stencil
+        naiveSYCLPerformFVStencil(_queue, _curValues_device, _prevValues_device, _numberOfCellsPerDirection, _cellSize, _diffusivity, _deltaT);
+        //Copy data from device
+        _queue.copy(_curValues_device, _curValues.data(), _curValues.size());
     }
 
     void OptimizedSYCLStrategy::loop() {

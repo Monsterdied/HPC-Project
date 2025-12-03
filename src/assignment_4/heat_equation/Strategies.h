@@ -61,7 +61,7 @@ namespace hpc::heat {
          * @brief Runs the simulation.
          * @return the runtime in seconds
          */
-        double run();
+        virtual double run();
 
         /**
          * @brief Initializes the simulation.
@@ -116,7 +116,7 @@ namespace hpc::heat {
         using Strategy::Strategy;
 
     protected:
-        cl::sycl::queue _queue{cl::sycl::default_selector_v};
+        sycl::queue _queue{sycl::default_selector_v};
         // TODO: Maybe add a SYCL queue as member as it is required by both subclasses? Just some suggestion :)
     };
 
@@ -135,7 +135,7 @@ namespace hpc::heat {
          * @brief The main simulation loop for naive SYCL strategy.
          */
         void loop() override;
-        double* _prevValues_device, _curValues_device;
+        double *_prevValues_device, *_curValues_device;
     };
 
     /**
@@ -144,12 +144,18 @@ namespace hpc::heat {
     class OptimizedSYCLStrategy final : public SYCLStrategy {
     public:
         using SYCLStrategy::SYCLStrategy;
+        OptimizedSYCLStrategy(unsigned int cells, const std::array<double, 2> &domainSize, const std::array<double, 2> &domainOffset,
+                 double diffusivity, double tEnd, double plotDt, bool printVtk);
+        ~OptimizedSYCLStrategy();
+
+        double run() override;
 
     protected:
         /**
          * @brief The main simulation loop for optimized SYCL strategy.
          */
         void loop() override;
+        double *_prevValues_device, *_curValues_device;
     };
 
     /**

@@ -78,9 +78,9 @@ namespace hpc::heat {
     NaivSYCLStrategy::NaivSYCLStrategy(const unsigned int cells, const std::array<double, 2> &domainSize,
                        const std::array<double, 2> &domainOffset, const double diffusivity, const double tEnd,
                        const double plotDt, const bool printVtk)
-        : Strategy(cells, domainSize, domainOffset, diffusivity, tEnd, plotDt, printVtk),
+        : SYCLStrategy(cells, domainSize, domainOffset, diffusivity, tEnd, plotDt, printVtk),
           _prevValues_device{sycl::malloc_device<double>((2 + _numberOfCellsPerDirection[0]) * (_numberOfCellsPerDirection[1] + 2), _queue)},
-          _curValues_device{sycl::malloc_device<double>(_numberOfCellsPerDirection[0] * _numberOfCellsPerDirection[1])}
+          _curValues_device{sycl::malloc_device<double>(_numberOfCellsPerDirection[0] * _numberOfCellsPerDirection[1], _queue)}
         {}
     NaivSYCLStrategy::~NaivSYCLStrategy(){
         sycl::free(_prevValues_device, _queue);
@@ -100,9 +100,52 @@ namespace hpc::heat {
         _queue.copy(_curValues_device, _curValues.data(), _curValues.size());
     }
 
+    double OptimizedSYCLStrategy::run() {
+        const auto start = std::chrono::high_resolution_clock::now();
+        double lastPlotTimeStamp{0.0};
+        LOG_DEBUG("Starting the Heat Simulation...");
+        LOG_INFO("Running optimized run func");
+        this->loop();
+        // for (double t = 0; t < _tEnd; t += _deltaT) {
+        //     this->loop();
+        //     this->plot(t, lastPlotTimeStamp);
+        // }
+        LOG_DEBUG("Heat Simulation Finished.");
+        const auto end = std::chrono::high_resolution_clock::now();
+        const auto elapsed_seconds = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
+        this->finalize();
+        return elapsed_seconds.count();
+    }
+
+    OptimizedSYCLStrategy::OptimizedSYCLStrategy(const unsigned int cells, const std::array<double, 2> &domainSize,
+                       const std::array<double, 2> &domainOffset, const double diffusivity, const double tEnd,
+                       const double plotDt, const bool printVtk)
+        : SYCLStrategy(cells, domainSize, domainOffset, diffusivity, tEnd, plotDt, printVtk),
+          _prevValues_device{sycl::malloc_device<double>((2 + _numberOfCellsPerDirection[0]) * (_numberOfCellsPerDirection[1] + 2), _queue)},
+          _curValues_device{sycl::malloc_device<double>((2 + _numberOfCellsPerDirection[0]) * (_numberOfCellsPerDirection[1] + 2), _queue)}
+        {}
+    OptimizedSYCLStrategy::~OptimizedSYCLStrategy(){
+        sycl::free(_prevValues_device, _queue);
+        sycl::free(_curValues_device, _queue);
+    }
+
     void OptimizedSYCLStrategy::loop() {
-        // TODO: You task! For the optimized SYCl strategy you might require to override OTHER methods as well!
-        throw std::runtime_error("TODO: Your task :)");
+        //Copy data to device
+        _queue.copy(_prevValues.data(), _curValues_device, _prevValues.size());
+        for (double t = 0; t < _tEnd; t += _deltaT) {
+            // Swap pingpong buffers
+            double* temp = _curValues_device;
+            _curValues_device = _prevValues_device;
+            _prevValues_device = temp;
+            opt_SYCL_fused_copy_boundary_and_fd(_queue, _curValues_device, _prevValues_device, _numberOfCellsPerDirection, _cellSize, _diffusivity, _deltaT);
+        }
+        //Copy data from device
+        // _queue.copy(_curValues_device, _curValues.data(), _curValues.size());
+        for (int y = 0; y < _numberOfCellsPerDirection[1]; y++) {
+            _queue.copy(&_curValues_device[y * _numberOfCellsPerDirection[0]],
+                    &_curValues[(y + 1) * (_numberOfCellsPerDirection[0] + 2) + 1],
+                    _numberOfCellsPerDirection[0]);
+        }
     }
 
     std::unique_ptr<Strategy> make_strategy(const MODE &mode, unsigned int cells,

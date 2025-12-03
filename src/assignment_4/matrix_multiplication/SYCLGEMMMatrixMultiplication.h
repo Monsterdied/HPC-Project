@@ -20,6 +20,9 @@ class SYCLGEMMMatrixMultiplication final : public MatrixMultiplication<float, 32
 
     /** Overall matrix size. */
     int _s;
+    float* _d_A;
+    float* _d_B;
+    float* _d_C;
 
 public:
 
@@ -32,7 +35,8 @@ public:
      */
     vector_type operator()() override;
 
-    using MatrixMultiplication<float, 32, USMAllocator<float>>::MatrixMultiplication;
+    //using MatrixMultiplication<float, 32, USMAllocator<float>>::MatrixMultiplication;
+    SYCLGEMMMatrixMultiplication(const int size, const unsigned int seed = 42u);
 
 private:
     /**

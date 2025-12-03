@@ -15,18 +15,33 @@ constexpr size_t BN = 128;
 constexpr size_t TM = 8;
 constexpr size_t TN = 8;
 constexpr size_t NUM_THREADS = (BM * BN) / (TM * TN);
+constexpr size_t WM = 64;
+constexpr size_t WN = 32;
+constexpr size_t WARP_SIZE = 32;
 
 MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
     gemm();
     return _outputC;
 }
 
+SYCLGEMMMatrixMultiplication::SYCLGEMMMatrixMultiplication(const int size, const unsigned int seed): MatrixMultiplication(size, seed) {
+    sycl::queue q;
+    
+    _d_A = sycl::malloc_device<float>(_m * _k, q);
+    _d_B = sycl::malloc_device<float>(_k * _n, q);
+    _d_C = _outputC.data();
+
+    q.memcpy(_d_A, _inputA.data(), _m * _k * sizeof(float)).wait();
+    q.memcpy(_d_B, _inputB.data(), _k * _n * sizeof(float)).wait();
+    //q.memset(d_C, 0, _m * _n * sizeof(float)).wait();
+}
+
 void SYCLGEMMMatrixMultiplication::gemm() {
     sycl::queue q;
 
-    float* d_A = _inputA.data();
-    float* d_B = _inputB.data();
-    float* d_C = _outputC.data();
+    float* d_A = _d_A;
+    float* d_B = _d_B;
+    float* d_C = _d_C;
 
     int m = _m;
     int n = _n;
@@ -47,8 +62,11 @@ void SYCLGEMMMatrixMultiplication::gemm() {
             //const size_t local_col = item.get_local_id(0);
             const size_t tid = item.get_local_id(1);
 
-            const int threadRow = tid % (BM / TM);
-            const int threadCol = tid / (BM / TM);
+            const size_t warpId = tid / WARP_SIZE;
+            const size_t laneId = tid % WARP_SIZE;
+
+            const int threadRow = (warpId % (BM / WM)) * (WM / TM) + (laneId % (WM / TM));
+            const int threadCol = (warpId / (BM / WM)) * (WN / TN) + (laneId / (WM / TM));
             const size_t local_row = threadRow * TM;
             const size_t local_col = threadCol * TN;
 

@@ -11,13 +11,13 @@
 using namespace cl; 
 
 SYCLPowerIteration::SYCLPowerIteration(const size_t n, const unsigned long seed) : PowerIteration(n, seed) {
-    matrix_d = sycl::malloc_device<double>(n*n, q);
+    _matrix_d = sycl::malloc_device<double>(n*n, q);
     _x_d = sycl::malloc_device<double>(n, q);
     _c_d = sycl::malloc_device<double>(n, q);
-    q.copy(_matrix.data(), matrix_d, _matrix.size()).wait();
+    q.copy(_matrix.data(), _matrix_d, _matrix.size()).wait();
 }
 SYCLPowerIteration::~SYCLPowerIteration(){
-    sycl::free(matrix_d, q);
+    sycl::free(_matrix_d, q);
     sycl::free(_x_d, q);
     sycl::free(_c_d, q);
 }
@@ -29,8 +29,8 @@ void SYCLPowerIteration::matrixVectorMultiply() {
     const size_t n = static_cast<size_t>(std::sqrt(_matrix.size()));
     if (n == 0) return;
     //context ctx = q.get_context();
-    //q.copy(_matrix.data(), matrix_d, _matrix.size());
-    q.copy(_x.data(), _x_d, n);
+    //q.copy(_matrix.data(), _matrix_d, _matrix.size());
+    q.copy(_x.data(), _x_d, n);//.wait();
     // --- 3. Submit the kernel (Device-side computation) ---
     q.submit([&](sycl::handler& cgh) {
         // The pointers A_d, x_d, c_d are passed directly to the kernel
@@ -41,11 +41,11 @@ void SYCLPowerIteration::matrixVectorMultiply() {
             double sum = 0.0;
             
             for (size_t i = 0; i < n; ++i) {
-                sum += matrix_d[j * n + i] * _x_d[i];
+                sum += _matrix_d[j * n + i] * _x_d[i];
             }
             _c_d[j] = sum;
         });
-    });
+    }).wait();
     q.copy(_c_d, _c.data(), n); 
     q.wait();
 }

@@ -38,7 +38,7 @@ protected:
     void matrixVectorMultiply() override;
 private:
     cl::sycl::queue q{cl::sycl::default_selector_v};
-    double *matrix_d;
+    double *_matrix_d;
     double *_x_d;
     double *_c_d;
 };

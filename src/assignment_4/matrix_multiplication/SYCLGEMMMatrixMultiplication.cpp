@@ -9,14 +9,15 @@
 
 #include "SYCLGEMMMatrixMultiplication.h"
 
-constexpr size_t BK = 8;
 constexpr size_t BM = 128;
 constexpr size_t BN = 128;
+constexpr size_t BK = 16;
 constexpr size_t TM = 8;
-constexpr size_t TN = 8;
-constexpr size_t NUM_THREADS = (BM * BN) / (TM * TN);
+constexpr size_t TN = 4;
+constexpr size_t NUM_THREADS = 128;
+constexpr size_t WN = 64;
 constexpr size_t WM = 64;
-constexpr size_t WN = 32;
+constexpr size_t WNITER = 4; //WMITER is 1 so it doesn't need explicit loops
 constexpr size_t WARP_SIZE = 32;
 
 MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
@@ -65,17 +66,22 @@ void SYCLGEMMMatrixMultiplication::gemm() {
             const size_t warpId = tid / WARP_SIZE;
             const size_t laneId = tid % WARP_SIZE;
 
-            const int threadRow = (warpId % (BM / WM)) * (WM / TM) + (laneId % (WM / TM));
-            const int threadCol = (warpId / (BM / WM)) * (WN / TN) + (laneId / (WM / TM));
-            const size_t local_row = threadRow * TM;
-            const size_t local_col = threadCol * TN;
+            const size_t warpRow = warpId % (BM / WM);
+            const size_t warpCol = warpId / (BM / WM);
+            const size_t threadRowInWarp = laneId % (WM / TM);
+            const size_t threadColInWarp = laneId / (WM / TM);
+
+            //const int threadRow = (warpId % (BM / WM)) * (WM / TM) + (laneId % (WM / TM));
+            //const int threadCol = (warpId / (BM / WM)) * (WN / TN) + (laneId / (WM / TM));
+            //const size_t local_row = threadRow * TM;
+            //const size_t local_col = threadCol * TN;
 
             //const size_t innerRowA = tid % BM;
             //const size_t innerColA = tid / BM;
             //const size_t innerRowB = tid % BK;
             //const size_t innerColB = tid / BK;
 
-            float threadResults[TM * TN] = {0.0};
+            float threadResults[WNITER * TM * TN] = {0.0};
             float regM[TM] = {0.0};
             float regN[TN] = {0.0};
 
@@ -101,34 +107,35 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                     Bs[col * BK + row] = d_B[(col + global_col) * k + (bkIdx + row)];
                 }*/
 
-                size_t vectors = BM / 4;
-                size_t row = tid % vectors;
-                size_t col = tid / vectors;
+                for(int i=0; i<4; ++i) {
+                     size_t t_idx = tid + i * NUM_THREADS;
+                     size_t row = t_idx % (BM/4); 
+                     size_t col = t_idx / (BM/4);
+                     As_vec[t_idx] = A_vec[(bkIdx + col) * (m/4) + (global_row/4 + row)];
+                }
 
-                size_t index = (bkIdx + col) * (m / 4) + (global_row / 4 + row);
-                As_vec[tid] = A_vec[index];
-
-                vectors = BK / 4;
-                row = tid % vectors;
-                col = tid / vectors;
-
-                index = (col + global_col) * (k / 4) + (bkIdx / 4 + row);
-                Bs_vec[tid] = B_vec[index];
+                for(int i=0; i<4; ++i) {
+                     size_t t_idx = tid + i * NUM_THREADS;
+                     size_t row = t_idx % (BK/4);
+                     size_t col = t_idx / (BK/4);
+                     Bs_vec[t_idx] = B_vec[(global_col + col) * (k/4) + (bkIdx/4 + row)];
+                }
 
                 item.barrier(sycl::access::fence_space::local_space);
 
                 for (size_t dotIdx = 0; dotIdx < BK; ++dotIdx) {
-                    for (size_t i = 0; i < TM; ++i) {
-                        regM[i] = As[dotIdx * BM + local_row + i];
-                    }
+                    for (size_t wIdx = 0; wIdx < WNITER; ++wIdx) {
+                        size_t wRow = warpRow * WM + threadRowInWarp * TM;
+                        size_t wCol = warpCol * WN + wIdx * (WN/WNITER) + threadColInWarp * TN;
 
-                    for (size_t i = 0; i < TN; ++i) {
-                        regN[i] = Bs[(local_col + i) * BK + dotIdx];
-                    }
+                        for (int i = 0; i < TM; ++i) regM[i] = As[dotIdx * BM + wRow + i];
+                        for (int i = 0; i < TN; ++i) regN[i] = Bs[(wCol + i) * BK + dotIdx];
 
-                    for (int resIdxM = 0; resIdxM < TM; ++resIdxM) {
-                        for (int resIdxN = 0; resIdxN < TN; ++resIdxN) {
-                            threadResults[resIdxM * TN + resIdxN] += regM[resIdxM] * regN[resIdxN];
+                        int loadOffset = wIdx * (TM * TN);
+                        for (int m = 0; m < TM; ++m) {
+                            for (int n = 0; n < TN; ++n) {
+                                threadResults[loadOffset + m*TN + n] += regM[m] * regN[n];
+                            }
                         }
                     }
                 }
@@ -142,29 +149,31 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 }
             }*/
            sycl::float4* C_vec = reinterpret_cast<sycl::float4*>(d_C);
+           
+           for (size_t wIter = 0; wIter < WNITER; ++wIter) {
+                size_t tRow = warpRow * WM + threadRowInWarp * TM;
+                size_t tCol = warpCol * WN + wIter * (WN/WNITER) + threadColInWarp * TN;
+                int resOffset = wIter * (TM * TN);
 
-           for (size_t resIdxN = 0; resIdxN < TN; ++resIdxN) {
-            size_t col = global_col + local_col + resIdxN;
-            size_t row = global_row + local_row;
-
-            sycl::float4 vec1;
-            vec1.x() = threadResults[0 * TN + resIdxN];
-            vec1.y() = threadResults[1 * TN + resIdxN];
-            vec1.z() = threadResults[2 * TN + resIdxN];
-            vec1.w() = threadResults[3 * TN + resIdxN];
-            
-            size_t vec_idx_1 = col * (m / 4) + (row / 4);
-            C_vec[vec_idx_1] = vec1;
-
-            sycl::float4 vec2;
-            vec2.x() = threadResults[4 * TN + resIdxN];
-            vec2.y() = threadResults[5 * TN + resIdxN];
-            vec2.z() = threadResults[6 * TN + resIdxN];
-            vec2.w() = threadResults[7 * TN + resIdxN];
-
-            size_t vec_idx_2 = col * (m / 4) + (row / 4) + 1;
-            C_vec[vec_idx_2] = vec2;
-           }
+                for (size_t n = 0; n < TN; ++n) {
+                    size_t row = global_row + tRow;
+                    size_t col = global_col + tCol + n;
+                    
+                    sycl::float4 vec1;
+                    vec1.x() = threadResults[resOffset + 0*TN + n];
+                    vec1.y() = threadResults[resOffset + 1*TN + n];
+                    vec1.z() = threadResults[resOffset + 2*TN + n];
+                    vec1.w() = threadResults[resOffset + 3*TN + n];
+                    C_vec[col * (m/4) + (row/4)] = vec1;
+                    
+                    sycl::float4 vec2;
+                    vec2.x() = threadResults[resOffset + 4*TN + n];
+                    vec2.y() = threadResults[resOffset + 5*TN + n];
+                    vec2.z() = threadResults[resOffset + 6*TN + n];
+                    vec2.w() = threadResults[resOffset + 7*TN + n];  
+                    C_vec[col * (m/4) + (row/4) + 1] = vec2;
+                }
+            }
         });
     }).wait();
 

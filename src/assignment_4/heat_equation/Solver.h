@@ -53,7 +53,7 @@ namespace hpc::heat {
      * @param diffusivity Material parameter describing heat conduction properties.
      * @param dt Timestep size between the previous and next timestep.
      */
-    void naiveSYCLPerformFVStencil(sycl::queue &queue, vector_type &newValues, const vector_type &oldValuesWithHalo,
+    void naiveSYCLPerformFVStencil(sycl::queue &queue, double* newValues, double* oldValuesWithHalo,
                                    const std::array<unsigned int, 2> &number_of_cells_per_direction,
                                    const std::array<double, 2> &cell_size, double diffusivity, double dt);
 
@@ -75,8 +75,11 @@ namespace hpc::heat {
      * @param diffusivity Material parameter describing heat conduction properties.
      * @param dt Timestep size between the previous and next timestep.
      */
-    void opt_SYCL_fused_copy_boundary_and_fd(sycl::queue &queue, double *&newValues, double *&oldValues,
+    void opt_SYCL_fused_copy_boundary_and_fd(sycl::queue &queue, double *newValues, double *oldValues,
                                              const std::array<unsigned int, 2> &number_of_cells_per_direction,
                                              const std::array<double, 2> &cell_size, double diffusivity, double dt);
+    void opt_SYCL_fused_copy_boundary_and_fd_float(sycl::queue &queue, float *newValues, float *oldValues,
+                                             const std::array<unsigned int, 2> &number_of_cells_per_direction,
+                                             const std::array<float, 2> &cell_size, float diffusivity, float dt);
 
 } // namespace hpc::heat

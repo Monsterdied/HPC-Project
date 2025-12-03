@@ -74,4 +74,28 @@ namespace hpc::heat {
         return {avg, min, max, meanDeviation};
     }
 
+    TemperatureData computeStatistics(const vector_type_float &cellValues) {
+        const size_t size = cellValues.size();
+        float avg = 0.0;
+        float min = std::numeric_limits<float>::max();
+        float max = std::numeric_limits<float>::min();
+        float meanDeviation = 0.0;
+
+#pragma omp parallel for reduction(+ : avg) reduction(min : min) reduction(max : max)
+        for (int i = 0; i < size; i++) {
+            avg += cellValues[i];
+            min = std::min(min, cellValues[i]);
+            max = std::max(max, cellValues[i]);
+        }
+
+        avg = avg / static_cast<float>(size);
+
+#pragma omp parallel for reduction(+ : meanDeviation)
+        for (int i = 0; i < size; i++) {
+            meanDeviation += std::abs(cellValues[i] - avg);
+        }
+        meanDeviation = meanDeviation / static_cast<float>(size);
+        return {avg, min, max, meanDeviation};
+    }
+
 } // namespace hpc::heat

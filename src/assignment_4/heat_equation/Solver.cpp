@@ -94,6 +94,7 @@ namespace hpc::heat {
                 oldValues[topFirstOutside] = oldValues[topFirstInside];
             });
         });
+        // _queue.wait();
 
         _queue.submit([&](sycl::handler &cgh){
             sycl::range<1> range(number_of_cells_per_direction[1]);
@@ -108,6 +109,7 @@ namespace hpc::heat {
                 oldValues[rightFirstOutside] = oldValues[rightFirstInside];
             });
         });
+        _queue.wait();
 
         // Do actual heat equation stuff
         const double dx2 = cell_size[0] * cell_size[0];
@@ -125,7 +127,7 @@ namespace hpc::heat {
                 (sycl::id<2> index){
                     const int j = index[0];
                     const int i = index[1];
-                    const int newCellPos = (j * rln + i);
+                    const int newCellPos = ((j+1) * rlo + i + 1);
                     const double oldCellVal = oldValues[(j + 1) * rlo + i + 1]; // old value
                     const double oldCellDN = oldValues[j * rlo + i + 1];        // down  neighbour
                     const double oldCellUN = oldValues[(j + 2) * rlo + i + 1];  // up    neighbour
@@ -138,5 +140,6 @@ namespace hpc::heat {
                     newValues[newCellPos] = oldCellVal + diffusivity * dt * (gradX + gradY);
                 });
         });
+        _queue.wait();
     }
 } // namespace hpc::heat

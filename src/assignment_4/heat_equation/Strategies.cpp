@@ -131,20 +131,22 @@ namespace hpc::heat {
 
     void OptimizedSYCLStrategy::loop() {
         //Copy data to device
+        copyValues(_curValues, _prevValues, _numberOfCellsPerDirection);
         _queue.copy(_prevValues.data(), _curValues_device, _prevValues.size());
+        _queue.wait();
         for (double t = 0; t < _tEnd; t += _deltaT) {
             // Swap pingpong buffers
-            double* temp = _curValues_device;
-            _curValues_device = _prevValues_device;
-            _prevValues_device = temp;
+            std::swap(_curValues_device, _prevValues_device);
             opt_SYCL_fused_copy_boundary_and_fd(_queue, _curValues_device, _prevValues_device, _numberOfCellsPerDirection, _cellSize, _diffusivity, _deltaT);
         }
         //Copy data from device
-        // _queue.copy(_curValues_device, _curValues.data(), _curValues.size());
-        for (int y = 0; y < _numberOfCellsPerDirection[1]; y++) {
-            _queue.copy(&_curValues_device[y * _numberOfCellsPerDirection[0]],
-                    &_curValues[(y + 1) * (_numberOfCellsPerDirection[0] + 2) + 1],
-                    _numberOfCellsPerDirection[0]);
+        _queue.copy(_curValues_device, _prevValues.data(), _prevValues.size());
+        _queue.wait();
+        #pragma omp parallel for
+        for(int y = 0; y <_numberOfCellsPerDirection[1]; y++){
+            std::copy_n(&_prevValues[(y + 1) * (_numberOfCellsPerDirection[0] + 2) + 1],
+                    _numberOfCellsPerDirection[0],
+                    &_curValues[y * _numberOfCellsPerDirection[0]]);
         }
     }
 

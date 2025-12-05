@@ -84,7 +84,7 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 int idxB = ((tileIdx + innerRowB) * n + blockCol) / 4 + innerColB;
 
                 sycl::float4 b_val = B_ptr_vec[idxB];
-                
+
                 B_tile[innerRowB][innerColB * 4 + 0] = b_val.x();
                 B_tile[innerRowB][innerColB * 4 + 1] = b_val.y();
                 B_tile[innerRowB][innerColB * 4 + 2] = b_val.z();
@@ -111,7 +111,7 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 int cur_row = blockRow + trow + wbIdx;
                 int cur_col = blockCol + tcol;
                 
-                d_C[cur_row * n + cur_col] = threadResults[i]; 
+                d_C[cur_row * n + cur_col] = threadResults[wbIdx]; 
             }
         });
     }).wait();

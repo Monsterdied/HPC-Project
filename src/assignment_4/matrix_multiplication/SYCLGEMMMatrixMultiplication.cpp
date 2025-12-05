@@ -123,16 +123,24 @@ void SYCLGEMMMatrixMultiplication::gemm() {
 
                 item.barrier(sycl::access::fence_space::local_space);
 
+                #pragma unroll
                 for (size_t dotIdx = 0; dotIdx < BK; ++dotIdx) {
-                    for (size_t wIdx = 0; wIdx < WNITER; ++wIdx) {
-                        size_t wRow = warpRow * WM + threadRowInWarp * TM;
-                        size_t wCol = warpCol * WN + wIdx * (WN/WNITER) + threadColInWarp * TN;
 
-                        for (int i = 0; i < TM; ++i) regM[i] = As[dotIdx * BM + wRow + i];
+                    size_t wRow = warpRow * WM + threadRowInWarp * TM;
+                    #pragma unroll
+                    for (int i = 0; i < TM; ++i) regM[i] = As[dotIdx * BM + wRow + i];
+
+                    #pragma unroll
+                    for (size_t wIdx = 0; wIdx < WNITER; ++wIdx) {
+                        
+                        size_t wCol = warpCol * WN + wIdx * (WN/WNITER) + threadColInWarp * TN;
+                        #pragma unroll
                         for (int i = 0; i < TN; ++i) regN[i] = Bs[(wCol + i) * BK + dotIdx];
 
                         int loadOffset = wIdx * (TM * TN);
+                        #pragma unroll
                         for (int m = 0; m < TM; ++m) {
+                            #pragma unroll
                             for (int n = 0; n < TN; ++n) {
                                 threadResults[loadOffset + m*TN + n] += regM[m] * regN[n];
                             }
@@ -150,11 +158,13 @@ void SYCLGEMMMatrixMultiplication::gemm() {
             }*/
            sycl::float4* C_vec = reinterpret_cast<sycl::float4*>(d_C);
            
+           #pragma unroll
            for (size_t wIter = 0; wIter < WNITER; ++wIter) {
                 size_t tRow = warpRow * WM + threadRowInWarp * TM;
                 size_t tCol = warpCol * WN + wIter * (WN/WNITER) + threadColInWarp * TN;
                 int resOffset = wIter * (TM * TN);
 
+                #pragma unroll
                 for (size_t n = 0; n < TN; ++n) {
                     size_t row = global_row + tRow;
                     size_t col = global_col + tCol + n;

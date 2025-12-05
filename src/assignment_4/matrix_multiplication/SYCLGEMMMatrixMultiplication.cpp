@@ -13,8 +13,9 @@ constexpr int BM = 128;
 constexpr int BN = 128; 
 constexpr int BK = 8;
 constexpr int TM = 8;
+constexpr int TN = 8;
 
-constexpr int NUM_THREADS = (BM * BN) / TM;
+constexpr int NUM_THREADS = (BM * BN) / (TM * TN);
 
 MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
     gemm();
@@ -53,10 +54,12 @@ void SYCLGEMMMatrixMultiplication::gemm() {
             int gx = item.get_group(0);
             int gy = item.get_group(1); 
 
-            float threadResults[TM] = {0.0f};
+            float threadResults[TM * TN] = {0.0f};
+            float regA[TM];
+            float regB[TN];
 
-            int tcol = tid % BN;
-            int trow = (tid / BN) * TM;
+            int tcol = tid % (BN / TN);
+            int trow = (tid / (BN / TN)) * TM;
 
             int blockRow = gy * BM;
             int blockCol = gx * BN;
@@ -95,11 +98,22 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 #pragma unroll
                 for (int dotIdx = 0; dotIdx < BK; ++dotIdx) {
                     
-                    float B_reg = B_tile[dotIdx][tcol];
+                    #pragma unroll
+                    for (int loadA = 0; loadA < TM; ++loadA) {
+                        regA[loadA] = A_tile[trow + loadA][dotIdx];
+                    }
+
+                    #pragma unroll
+                    for (int loadB = 0; loadB < TN; ++loadB) {
+                        regB[loadB] = B_tile[dotIdx][tcol + loadB];
+                    }
 
                     #pragma unroll
                     for (int i = 0; i < TM; ++i) {
-                        threadResults[i] += A_tile[trow + i][dotIdx] * B_reg;
+                        #pragma unroll
+                        for (int j = 0; j < TN; ++j) {
+                            threadResults[i * TN + j] += regA[i] * regB[j];
+                        }
                     }
                 }
                 
@@ -108,10 +122,12 @@ void SYCLGEMMMatrixMultiplication::gemm() {
 
             #pragma unroll
             for (int wbIdx = 0; wbIdx < TM; ++wbIdx) {
-                int cur_row = blockRow + trow + wbIdx;
-                int cur_col = blockCol + tcol;
-                
-                d_C[cur_row * n + cur_col] = threadResults[wbIdx]; 
+                #pragma unroll
+                for (int innerWbIdx = 0; innerWbIdx < TN; ++innerWbIdx) {
+                    int cur_row = blockRow + trow + wbIdx;
+                    int cur_col = blockCol + tcol + innerWbIdx;
+                    d_C[cur_row * n + cur_col] += threadResults[wbIdx * TN + innerWbIdx];
+                }
             }
         });
     }).wait();

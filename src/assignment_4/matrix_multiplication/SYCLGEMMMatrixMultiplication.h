@@ -23,6 +23,7 @@ class SYCLGEMMMatrixMultiplication final : public MatrixMultiplication<float, 32
     float* _d_A;
     float* _d_B;
     float* _d_C;
+    sycl::queue _q;
 
 public:
 

@@ -58,7 +58,7 @@ void SYCLGEMMMatrixMultiplication::gemm() {
             float regA[TM];
             float regB[TN];
 
-            int tcol = tid % (BN / TN);
+            int tcol = (tid % (BN / TN)) * TN;
             int trow = (tid / (BN / TN)) * TM;
 
             int blockRow = gy * BM;
@@ -76,10 +76,10 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 
                 sycl::float4 a_val = A_ptr_vec[idxA];
 
-                A_tile[innerRowA][innerColA * 4 + 0] = a_val.x();
-                A_tile[innerRowA][innerColA * 4 + 1] = a_val.y();
-                A_tile[innerRowA][innerColA * 4 + 2] = a_val.z();
-                A_tile[innerRowA][innerColA * 4 + 3] = a_val.w();
+                A_tile[innerColA * 4 + 0][innerRowA] = a_val.x();
+                A_tile[innerColA * 4 + 1][innerRowA] = a_val.y();
+                A_tile[innerColA * 4 + 2][innerRowA] = a_val.z();
+                A_tile[innerColA * 4 + 3][innerRowA] = a_val.w();
 
                 int innerRowB = tid / 32;
                 int innerColB = tid % 32;
@@ -87,26 +87,31 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 int idxB = ((tileIdx + innerRowB) * n + blockCol) / 4 + innerColB;
 
                 sycl::float4 b_val = B_ptr_vec[idxB];
+                auto* B_tile_vec = reinterpret_cast<sycl::float4*>(&B_tile[innerRowB][innerColB * 4]);
+                *B_tile_vec = b_val;
 
-                B_tile[innerRowB][innerColB * 4 + 0] = b_val.x();
-                B_tile[innerRowB][innerColB * 4 + 1] = b_val.y();
-                B_tile[innerRowB][innerColB * 4 + 2] = b_val.z();
-                B_tile[innerRowB][innerColB * 4 + 3] = b_val.w();
 
                 item.barrier(sycl::access::fence_space::local_space);
 
                 #pragma unroll
                 for (int dotIdx = 0; dotIdx < BK; ++dotIdx) {
                     
-                    #pragma unroll
-                    for (int loadA = 0; loadA < TM; ++loadA) {
-                        regA[loadA] = A_tile[trow + loadA][dotIdx];
-                    }
+                    auto* A_row_ptr = reinterpret_cast<const sycl::float4*>(&A_tile[dotIdx][trow]);
+                    sycl::float4 a_vec1 = A_row_ptr[0];
+                    sycl::float4 a_vec2 = A_row_ptr[1];
 
-                    #pragma unroll
-                    for (int loadB = 0; loadB < TN; ++loadB) {
-                        regB[loadB] = B_tile[dotIdx][tcol + loadB];
-                    }
+                    regA[0] = a_vec1.x(); regA[1] = a_vec1.y(); regA[2] = a_vec1.z(); regA[3] = a_vec1.w();
+                    regA[4] = a_vec2.x(); regA[5] = a_vec2.y(); regA[6] = a_vec2.z(); regA[7] = a_vec2.w();
+
+                    auto* B_row_ptr = reinterpret_cast<const sycl::float4*>(&B_tile[dotIdx][tcol]);
+                    
+                    sycl::float4 b_vec1 = B_row_ptr[0];
+                    sycl::float4 b_vec2 = B_row_ptr[1];
+
+                    regB[0] = b_vec1.x(); regB[1] = b_vec1.y();
+                    regB[2] = b_vec1.z(); regB[3] = b_vec1.w();
+                    regB[4] = b_vec2.x(); regB[5] = b_vec2.y();
+                    regB[6] = b_vec2.z(); regB[7] = b_vec2.w();
 
                     #pragma unroll
                     for (int i = 0; i < TM; ++i) {
@@ -126,11 +131,11 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 for (int innerWbIdx = 0; innerWbIdx < TN; ++innerWbIdx) {
                     int cur_row = blockRow + trow + wbIdx;
                     int cur_col = blockCol + tcol + innerWbIdx;
-                    d_C[cur_row * n + cur_col] += threadResults[wbIdx * TN + innerWbIdx];
+                    d_C[cur_row * n + cur_col] = threadResults[wbIdx * TN + innerWbIdx];
                 }
             }
         });
     }).wait();
 
-    //_q.memcpy(_outputC.data(), d_C, m * n * sizeof(float)).wait();
+    _q.memcpy(_outputC.data(), d_C, m * n * sizeof(float)).wait();
 }

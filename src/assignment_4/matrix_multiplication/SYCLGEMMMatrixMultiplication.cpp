@@ -57,7 +57,7 @@ void SYCLGEMMMatrixMultiplication::gemm() {
 
             float threadResults[TN] = {0.0f};
             float reg_A;
-            float reg_B[TN];
+            float reg_B;
 
             int rowB = tid_linear % BK;
             int colB = tid_linear / BK;
@@ -76,20 +76,23 @@ void SYCLGEMMMatrixMultiplication::gemm() {
 
                 sycl::group_barrier(item.get_group());
 
+                #pragma unroll
                 for (int dotIdx = 0; dotIdx < BK; ++dotIdx) {
                     reg_A = As[dotIdx * BM + tid_m];
 
+                    #pragma unroll
                     for (int resIdx = 0; resIdx < TN; ++resIdx) {
                         int local_col = tid_n * TN + resIdx; 
-                        reg_B[resIdx] = Bs[local_col * BK + dotIdx];
+                        reg_B = Bs[local_col * BK + dotIdx];
                         
-                        threadResults[resIdx] += reg_A * reg_B[resIdx];
+                        threadResults[resIdx] += reg_A * reg_B;
                     }
                 }
 
                 sycl::group_barrier(item.get_group());
             }
 
+            #pragma unroll
             for (int wb = 0; wb < TN; ++wb) {
                 int colC = global_n + wb;
                 int rowC = global_m;

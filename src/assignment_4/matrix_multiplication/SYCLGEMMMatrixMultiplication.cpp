@@ -9,7 +9,8 @@
 
 #include "SYCLGEMMMatrixMultiplication.h"
 
-constexpr int BLOCK_SIZE = 32;
+constexpr int BLOCK_SIZE = 16;
+constexpr int TM = 8;
 
 MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
     gemm();
@@ -37,40 +38,36 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     int k = _k;
 
     sycl::range<2> local_range(BLOCK_SIZE, BLOCK_SIZE);
-    sycl::range<2> global_range(n, m);
+    sycl::range<2> global_range(n, m / TM);
     sycl::nd_range<2> kernel_range(global_range, local_range);
 
     _q.submit([&](sycl::handler& h) {
 
-        sycl::local_accessor<float, 1> As(sycl::range<1>(BLOCK_SIZE * BLOCK_SIZE), h);
-        sycl::local_accessor<float, 1> Bs(sycl::range<1>(BLOCK_SIZE * BLOCK_SIZE), h);
+        //sycl::local_accessor<float, 1> As(sycl::range<1>(BLOCK_SIZE * BLOCK_SIZE), h);
+        //sycl::local_accessor<float, 1> Bs(sycl::range<1>(BLOCK_SIZE * BLOCK_SIZE), h);
 
         h.parallel_for(kernel_range, [=](sycl::nd_item<2> item) {
             int j = item.get_global_id(0);
-            int i = item.get_global_id(1);
+            int i = item.get_global_id(1) * TM;
             int loc_j = item.get_local_id(0); 
             int loc_i = item.get_local_id(1);
 
-            float sum = 0.0f;
+            float threadResults[TM] = {0.0f};
 
-            for (int bkIdx = 0; bkIdx < k; bkIdx += BLOCK_SIZE) {
+            for (int bkIdx = 0; bkIdx < k; ++bkIdx) {
+                float bVal = d_B[bkIdx + j * k];
 
-                As[loc_j * BLOCK_SIZE + loc_i] = d_A[(bkIdx + loc_j) * m + i];
-                Bs[loc_j * BLOCK_SIZE + loc_i] = d_B[j * k + (bkIdx + loc_i)];
-
-                sycl::group_barrier(item.get_group());
-
-                for (int dotIdx = 0; dotIdx < BLOCK_SIZE; ++dotIdx) {
-                    float a_val = As[dotIdx * BLOCK_SIZE + loc_i]; 
-                    float b_val = Bs[loc_j * BLOCK_SIZE + dotIdx];
-
-                    sum += a_val * b_val;
+                #pragma unroll
+                for (int resIdx = 0; resIdx < TM; ++resIdx) {
+                    float aVal = d_A[(i + resIdx) + bkIdx * m];
+                    threadResults[resIdx] += aVal * bVal;
                 }
-
-                sycl::group_barrier(item.get_group());
             }
 
-            d_C[j * m + i] = sum;
+            #pragma unroll
+            for (int wb = 0; wb < TM; ++wb) {
+                d_C[j * m + (i + wb)] = threadResults[wb];
+            }
         });
     }).wait();
 

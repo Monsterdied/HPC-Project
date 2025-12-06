@@ -9,10 +9,12 @@
 
 #include "SYCLGEMMMatrixMultiplication.h"
 
-constexpr int BM = 64;
-constexpr int BN = 64;
+constexpr int BM = 128;
+constexpr int BN = 128;
 constexpr int BK = 8;
+constexpr int TM = 8;
 constexpr int TN = 8;
+constexpr int NUM_THREADS = (BM * BN) / (TM * TN);
 
 MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
     gemm();
@@ -43,8 +45,8 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     int n = _n;
     int k = _k;
 
-    sycl::range<2> local_range(BN / TN, BM);
-    sycl::range<2> global_range(n / TN, m);
+    sycl::range<2> local_range(BN / TN, BM / TM);
+    sycl::range<2> global_range(n / TN, m / TM);
     sycl::nd_range<2> kernel_range(global_range, local_range);
 
     _q.submit([&](sycl::handler& h) {
@@ -53,43 +55,65 @@ void SYCLGEMMMatrixMultiplication::gemm() {
         sycl::local_accessor<float, 1> Bs(sycl::range<1>(BK * BN), h);
 
         h.parallel_for(kernel_range, [=](sycl::nd_item<2> item) {
-            int tid_m = item.get_local_id(1);
-            int tid_n = item.get_local_id(0);
-            int global_m = item.get_group(1) * BM + tid_m;
-            int global_n = (item.get_group(0) * (BN / TN) + tid_n) * TN;
-            int tid_linear = tid_n * BM + tid_m;
+            
+            const int tid_m = item.get_local_id(1); 
+            const int tid_n = item.get_local_id(0);
+            const int tid_linear = item.get_local_linear_id();
 
-            float threadResults[TN] = {0.0f};
-            float reg_A;
-            float reg_B;
+            const int blk_m_offset = item.get_group(1) * BM;
+            const int blk_n_offset = item.get_group(0) * BN;
 
-            int rowB = tid_linear % BK;
-            int colB = tid_linear / BK;
+            float threadResults[TM * TN] = {0.0f};
+
+            float reg_A[TM];
+            float reg_B[TN];
 
             for (int bkIdx = 0; bkIdx < k; bkIdx += BK) {
+                const int num_threads = (BM * BN) / (TM * TN); // 256
 
-                int innerRowA = item.get_group(1) * BM + tid_m;
-                int innerColA = bkIdx + tid_n;
-                
-                As[tid_n * BM + tid_m] = d_A[innerColA * m + innerRowA];
-                
-                int innerRowB = bkIdx + rowB;
-                int innerColB = item.get_group(0) * BN + colB;
-                
-                Bs[colB * BK + rowB] = d_B[innerColB * k + innerRowB];
+                #pragma unroll
+                for (int i = 0; i < (BM * BK) / num_threads; i++) {
+                    int load_idx = tid_linear + i * num_threads;
+                    
+                    int tile_row = load_idx % BM;
+                    int tile_col = load_idx / BM;
+
+                    As[load_idx] = d_A[(bkIdx + tile_col) * m + (blk_m_offset + tile_row)];
+                }
+
+                #pragma unroll
+                for (int i = 0; i < (BK * BN) / num_threads; i++) {
+                    int load_idx = tid_linear + i * num_threads;
+                    
+                    int tile_row = load_idx % BK;
+                    int tile_col = load_idx / BK;
+
+                    Bs[load_idx] = d_B[(blk_n_offset + tile_col) * k + (bkIdx + tile_row)];
+                }
 
                 sycl::group_barrier(item.get_group());
 
                 #pragma unroll
                 for (int dotIdx = 0; dotIdx < BK; ++dotIdx) {
-                    reg_A = As[dotIdx * BM + tid_m];
+                    
+                    #pragma unroll
+                    for (int i = 0; i < TM; ++i) {
+                        int row_in_tile = tid_m * TM + i;
+                        reg_A[i] = As[dotIdx * BM + row_in_tile];
+                    }
 
                     #pragma unroll
-                    for (int resIdx = 0; resIdx < TN; ++resIdx) {
-                        int local_col = tid_n * TN + resIdx; 
-                        reg_B = Bs[local_col * BK + dotIdx];
-                        
-                        threadResults[resIdx] += reg_A * reg_B;
+                    for (int j = 0; j < TN; ++j) {
+                        int col_in_tile = tid_n * TN + j;
+                        reg_B[j] = Bs[col_in_tile * BK + dotIdx];
+                    }
+
+                    #pragma unroll
+                    for (int i = 0; i < TM; ++i) {
+                        #pragma unroll
+                        for (int j = 0; j < TN; ++j) {
+                            threadResults[i * TN + j] += reg_A[i] * reg_B[j];
+                        }
                     }
                 }
 
@@ -97,10 +121,14 @@ void SYCLGEMMMatrixMultiplication::gemm() {
             }
 
             #pragma unroll
-            for (int wb = 0; wb < TN; ++wb) {
-                int colC = global_n + wb;
-                int rowC = global_m;
-                d_C[colC * m + rowC] = threadResults[wb];
+            for (int i = 0; i < TM; ++i) {
+                #pragma unroll
+                for (int j = 0; j < TN; ++j) {
+                    int global_row = blk_m_offset + tid_m * TM + i;
+                    int global_col = blk_n_offset + tid_n * TN + j;
+                    
+                    d_C[global_col * m + global_row] = threadResults[i * TN + j];
+                }
             }
         });
     }).wait();

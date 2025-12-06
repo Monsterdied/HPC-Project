@@ -41,6 +41,11 @@ void benchmarkMatMul(benchmark::State &state) {
         const auto elapsed_seconds = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
         state.SetIterationTime(elapsed_seconds.count());
     }
+
+    double flops = 2.0 * size * size * size;
+
+    state.counters["GFLOPS"] = benchmark::Counter(flops / 1.0e9, benchmark::Counter::kIsIterationInvariantRate);
+
     state.SetComplexityN(static_cast<long long>(size));
 }
 

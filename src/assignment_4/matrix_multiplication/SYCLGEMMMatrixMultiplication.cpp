@@ -9,6 +9,8 @@
 
 #include "SYCLGEMMMatrixMultiplication.h"
 
+constexpr int BLOCK_SIZE = 32;
+
 MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
     gemm();
     return _outputC;
@@ -34,22 +36,38 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     int n = _n;
     int k = _k;
 
-    sycl::range<2> local_range(32, 32);
-    sycl::range<2> global_range(m, n);
+    sycl::range<2> local_range(BLOCK_SIZE, BLOCK_SIZE);
+    sycl::range<2> global_range(n, m);
     sycl::nd_range<2> kernel_range(global_range, local_range);
 
     _q.submit([&](sycl::handler& h) {
+
+        sycl::local_accessor<float, 1> As(sycl::range<1>(BLOCK_SIZE * BLOCK_SIZE), h);
+        sycl::local_accessor<float, 1> Bs(sycl::range<1>(BLOCK_SIZE * BLOCK_SIZE), h);
+
         h.parallel_for(kernel_range, [=](sycl::nd_item<2> item) {
-            int i = item.get_global_id(0); 
-            int j = item.get_global_id(1);
+            int j = item.get_global_id(0);
+            int i = item.get_global_id(1);
+            int loc_j = item.get_local_id(0); 
+            int loc_i = item.get_local_id(1);
 
             float sum = 0.0f;
 
-            for (int dotIdx = 0; dotIdx < k; ++dotIdx) {
-                float a_val = d_A[dotIdx * m + i]; 
-                float b_val = d_B[j * k + dotIdx];
+            for (int bkIdx = 0; bkIdx < k; bkIdx += BLOCK_SIZE) {
 
-                sum += a_val * b_val;
+                As[loc_j * BLOCK_SIZE + loc_i] = d_A[(bkIdx + loc_j) * m + i];
+                Bs[loc_j * BLOCK_SIZE + loc_i] = d_B[j * k + (bkIdx + loc_i)];
+
+                sycl::group_barrier(item.get_group());
+
+                for (int dotIdx = 0; dotIdx < BLOCK_SIZE; ++dotIdx) {
+                    float a_val = As[dotIdx * BLOCK_SIZE + loc_i]; 
+                    float b_val = Bs[loc_j * BLOCK_SIZE + dotIdx];
+
+                    sum += a_val * b_val;
+                }
+
+                sycl::group_barrier(item.get_group());
             }
 
             d_C[j * m + i] = sum;

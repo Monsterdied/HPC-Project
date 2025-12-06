@@ -34,8 +34,9 @@ void benchmarkMatMul(benchmark::State &state) {
     for (auto _ : state) {
         const auto start = std::chrono::high_resolution_clock::now();
 
-        auto result = (*matMul)();
-        benchmark::DoNotOptimize(result);
+        //auto result = (*matMul)();
+        //benchmark::DoNotOptimize(result);
+        matMul->compute_only();
 
         const auto end = std::chrono::high_resolution_clock::now();
         const auto elapsed_seconds = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);

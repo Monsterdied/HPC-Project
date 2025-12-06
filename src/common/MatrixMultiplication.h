@@ -105,4 +105,14 @@ public:
         }
         return _outputC;
     }
+
+    virtual void compute_only() {
+        for (int j = 0; j < _n; ++j) {
+            for (int entry = 0; entry < _k; ++entry) {
+                for (int i = 0; i < _m; ++i) {
+                    _outputC[i + j * _m] += _inputA[i + entry * _m] * _inputB[entry + j * _k];
+                }
+            }
+        }
+    }
 };

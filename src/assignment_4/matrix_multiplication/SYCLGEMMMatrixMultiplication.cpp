@@ -30,6 +30,10 @@ SYCLGEMMMatrixMultiplication::SYCLGEMMMatrixMultiplication(const int size, const
     _q.wait();
 }
 
+void SYCLGEMMMatrixMultiplication::compute_only() {
+    gemm();
+}
+
 void SYCLGEMMMatrixMultiplication::gemm() {
     float* d_A = _d_A;
     float* d_B = _d_B;

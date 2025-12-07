@@ -104,7 +104,7 @@ namespace hpc::heat {
         const auto start = std::chrono::high_resolution_clock::now();
         double lastPlotTimeStamp{0.0};
         LOG_DEBUG("Starting the Heat Simulation...");
-        LOG_INFO("Running optimized run func");
+        // LOG_INFO("Running optimized run func");
         this->loop();
         // for (double t = 0; t < _tEnd; t += _deltaT) {
         //     this->loop();
@@ -121,8 +121,8 @@ namespace hpc::heat {
                        const std::array<double, 2> &domainOffset, const double diffusivity, const double tEnd,
                        const double plotDt, const bool printVtk)
         : SYCLStrategy(cells, domainSize, domainOffset, diffusivity, tEnd, plotDt, printVtk),
-          _prevValues_device{sycl::malloc_device<double>((2 + _numberOfCellsPerDirection[0]) * (_numberOfCellsPerDirection[1] + 2), _queue)},
-          _curValues_device{sycl::malloc_device<double>((2 + _numberOfCellsPerDirection[0]) * (_numberOfCellsPerDirection[1] + 2), _queue)}
+          _prevValues_device{(double*) sycl::aligned_alloc_device(128, _numberOfCellsPerDirection[0] * _numberOfCellsPerDirection[1] * sizeof(double), _queue)},
+          _curValues_device{(double*)sycl::aligned_alloc_device(128, _numberOfCellsPerDirection[0] * _numberOfCellsPerDirection[1] * sizeof(double), _queue)}
         {}
     OptimizedSYCLStrategy::~OptimizedSYCLStrategy(){
         sycl::free(_prevValues_device, _queue);
@@ -130,24 +130,15 @@ namespace hpc::heat {
     }
 
     void OptimizedSYCLStrategy::loop() {
-        //Copy data to device
-        copyValues(_curValues, _prevValues, _numberOfCellsPerDirection);
-        _queue.copy(_prevValues.data(), _curValues_device, _prevValues.size());
+        _queue.copy(_curValues.data(), _curValues_device, _curValues.size());
         _queue.wait();
         for (double t = 0; t < _tEnd; t += _deltaT) {
             // Swap pingpong buffers
             std::swap(_curValues_device, _prevValues_device);
             opt_SYCL_fused_copy_boundary_and_fd(_queue, _curValues_device, _prevValues_device, _numberOfCellsPerDirection, _cellSize, _diffusivity, _deltaT);
         }
-        //Copy data from device
-        _queue.copy(_curValues_device, _prevValues.data(), _prevValues.size());
+        _queue.copy(_curValues_device, _curValues.data(), _curValues.size());
         _queue.wait();
-        #pragma omp parallel for
-        for(int y = 0; y <_numberOfCellsPerDirection[1]; y++){
-            std::copy_n(&_prevValues[(y + 1) * (_numberOfCellsPerDirection[0] + 2) + 1],
-                    _numberOfCellsPerDirection[0],
-                    &_curValues[y * _numberOfCellsPerDirection[0]]);
-        }
     }
 
     std::unique_ptr<Strategy> make_strategy(const MODE &mode, unsigned int cells,

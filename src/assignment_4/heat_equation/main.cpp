@@ -14,6 +14,8 @@
 #include "common/ContainerUtility.h"
 #include "common/Logger.h"
 
+#include "benchmark/benchmark.h"
+
 #include "Definitions.h"
 #include "Strategies.h"
 
@@ -101,3 +103,39 @@ int main(const int argc, const char *argv[]) {
     }
     return 0;
 }
+
+// template <class StrategyType>
+// void benchmarkHeat(benchmark::State &state){
+//     const size_t size = state.range(0);
+//     const sycl::queue queue{sycl::default_selector{}};
+//
+//     // std::unique_ptr<StrategyType> heatSimulation{nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+//     std::unique_ptr<StrategyType> heatSimulation = std::make_unique<StrategyType>(
+//             size, std::array<double, 2>{1.0, 1.0}, std::array<double, 2>{-0.5, -0.5}, 0.1, 1.0, 0.1, false);
+//
+//     for (auto _ : state) {
+//         heatSimulation->initialize();
+//         const auto start = std::chrono::high_resolution_clock::now();
+//
+//         heatSimulation->run();
+//
+//         const auto end = std::chrono::high_resolution_clock::now();
+//         const auto elapsed_seconds = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
+//         state.SetIterationTime(elapsed_seconds.count());
+//     }
+// }
+//
+// BENCHMARK(benchmarkHeat<hpc::heat::OpenMPStrategy>)
+//     ->Name("Heat-OpenMP")
+//     ->Unit(benchmark::kMillisecond)
+//     ->DenseRange(10, 50, 5);
+//
+// BENCHMARK(benchmarkHeat<hpc::heat::NaivSYCLStrategy>)
+//     ->Name("Heat-Sycl-Naive")
+//     ->Unit(benchmark::kMillisecond)
+//     ->DenseRange(10, 50, 5);
+//
+// BENCHMARK(benchmarkHeat<hpc::heat::OptimizedSYCLStrategy>)
+//     ->Name("Heat-Sycl-Optimized")
+//     ->Unit(benchmark::kMillisecond)
+//     ->DenseRange(10, 50, 5);

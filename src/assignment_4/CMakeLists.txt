@@ -65,4 +65,5 @@ target_link_libraries(assignment_4_heat
         PRIVATE
         assignment_4_lib
         argparse::argparse
+        benchmark::benchmark_main
 )

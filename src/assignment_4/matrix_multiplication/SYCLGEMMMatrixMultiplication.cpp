@@ -14,10 +14,11 @@ constexpr int BN = 128;
 constexpr int BK = 8;
 constexpr int TM = 8;
 constexpr int TN = 8;
-constexpr int NUM_THREADS = (BM * BN) / (TM * TN);
+constexpr int PAD = 4;
 
 MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
     gemm();
+    _q.memcpy(_outputC.data(), _d_C, _m * _n * sizeof(float)).wait();
     return _outputC;
 }
 
@@ -45,93 +46,116 @@ void SYCLGEMMMatrixMultiplication::gemm() {
     int n = _n;
     int k = _k;
 
-    sycl::range<2> local_range(BN / TN, BM / TM);
+    sycl::range<2> local_range(BN / TN, BM / TM); 
     sycl::range<2> global_range(n / TN, m / TM);
     sycl::nd_range<2> kernel_range(global_range, local_range);
 
     _q.submit([&](sycl::handler& h) {
 
-        sycl::local_accessor<float, 1> As(sycl::range<1>(BM * BK), h);
-        sycl::local_accessor<float, 1> Bs(sycl::range<1>(BK * BN), h);
+        sycl::local_accessor<sycl::float4, 1> As(sycl::range<1>((BM * BK) / 4), h);
+        sycl::local_accessor<float, 1> Bs(sycl::range<1>(BK * (BN + PAD)), h);
 
         h.parallel_for(kernel_range, [=](sycl::nd_item<2> item) {
             
-            const int tid_m = item.get_local_id(1); 
-            const int tid_n = item.get_local_id(0);
-            const int tid_linear = item.get_local_linear_id();
+            const int threadRow = item.get_local_id(1); 
+            const int threadCol = item.get_local_id(0);
+            const int tid = item.get_local_linear_id();
 
-            const int blk_m_offset = item.get_group(1) * BM;
-            const int blk_n_offset = item.get_group(0) * BN;
+            const int cRow = item.get_group(1) * BM;
+            const int cCol = item.get_group(0) * BN;
 
-            float threadResults[TM * TN] = {0.0f};
+            sycl::float4 threadResults[TM * (TN / 4)] = { {0.0f, 0.0f, 0.0f, 0.0f} };
+            
+            sycl::float4 regA[TM / 4];
+            //float reg_B[TN];
 
-            float reg_A[TM];
-            float reg_B[TN];
+            int innerRowA = tid % (BM / 4); 
+            int innerColA = tid / (BM / 4);
+
+            int innerColB = tid / 2;      
+            int innerAuxB = tid % 2;      
+            int innerRowB = innerAuxB * 4;
 
             for (int bkIdx = 0; bkIdx < k; bkIdx += BK) {
-                const int num_threads = (BM * BN) / (TM * TN); // 256
+                const sycl::float4* A_ptr_vec = reinterpret_cast<const sycl::float4*>(d_A);
+                const sycl::float4* B_ptr_vec = reinterpret_cast<const sycl::float4*>(d_B);
 
-                #pragma unroll
-                for (int i = 0; i < (BM * BK) / num_threads; i++) {
-                    int load_idx = tid_linear + i * num_threads;
-                    
-                    int tile_row = load_idx % BM;
-                    int tile_col = load_idx / BM;
-
-                    As[load_idx] = d_A[(bkIdx + tile_col) * m + (blk_m_offset + tile_row)];
-                }
-
-                #pragma unroll
-                for (int i = 0; i < (BK * BN) / num_threads; i++) {
-                    int load_idx = tid_linear + i * num_threads;
-                    
-                    int tile_row = load_idx % BK;
-                    int tile_col = load_idx / BK;
-
-                    Bs[load_idx] = d_B[(blk_n_offset + tile_col) * k + (bkIdx + tile_row)];
-                }
+                int idxA = (bkIdx + innerColA) * (m / 4) + (cRow / 4) + innerRowA;
+                As[tid] = A_ptr_vec[idxA];
+                
+                int idxB = (cCol + innerColB) * (k / 4) + (bkIdx / 4) + innerAuxB;
+                
+                sycl::float4 valB = B_ptr_vec[idxB];
+                float* val_B_s = reinterpret_cast<float*>(&valB);
+                
+                Bs[(innerRowB + 0) * (BN + PAD) + innerColB] = val_B_s[0];
+                Bs[(innerRowB + 1) * (BN + PAD) + innerColB] = val_B_s[1];
+                Bs[(innerRowB + 2) * (BN + PAD) + innerColB] = val_B_s[2];
+                Bs[(innerRowB + 3) * (BN + PAD) + innerColB] = val_B_s[3];
 
                 sycl::group_barrier(item.get_group());
 
                 #pragma unroll
                 for (int dotIdx = 0; dotIdx < BK; ++dotIdx) {
                     
-                    #pragma unroll
-                    for (int i = 0; i < TM; ++i) {
-                        int row_in_tile = tid_m * TM + i;
-                        reg_A[i] = As[dotIdx * BM + row_in_tile];
-                    }
+                    int A_read_idx = (dotIdx * BM + threadRow * TM) / 4;
+                    regA[0] = As[A_read_idx + 0];
+                    regA[1] = As[A_read_idx + 1];
+
+                    int b_offset = dotIdx * (BN + PAD) + threadCol * TN;
+
+                    const sycl::float4* Bs_vec_ptr = reinterpret_cast<const sycl::float4*>(&Bs[b_offset]);
+
+                    sycl::float4 b_vec0 = Bs_vec_ptr[0];
+                    sycl::float4 b_vec1 = Bs_vec_ptr[1];
 
                     #pragma unroll
-                    for (int j = 0; j < TN; ++j) {
-                        int col_in_tile = tid_n * TN + j;
-                        reg_B[j] = Bs[col_in_tile * BK + dotIdx];
-                    }
+                    for (int i = 0; i < 2; ++i) { 
+                        sycl::float4 a_vec = regA[i];
+                        
+                        float a_val = a_vec.x(); 
+                        threadResults[(i*4 + 0) * 2 + 0] += a_val * b_vec0;
+                        threadResults[(i*4 + 0) * 2 + 1] += a_val * b_vec1;
 
-                    #pragma unroll
-                    for (int i = 0; i < TM; ++i) {
-                        #pragma unroll
-                        for (int j = 0; j < TN; ++j) {
-                            threadResults[i * TN + j] += reg_A[i] * reg_B[j];
-                        }
+                        a_val = a_vec.y();
+                        threadResults[(i*4 + 1) * 2 + 0] += a_val * b_vec0;
+                        threadResults[(i*4 + 1) * 2 + 1] += a_val * b_vec1;
+
+                        a_val = a_vec.z();
+                        threadResults[(i*4 + 2) * 2 + 0] += a_val * b_vec0;
+                        threadResults[(i*4 + 2) * 2 + 1] += a_val * b_vec1;
+
+                        a_val = a_vec.w();
+                        threadResults[(i*4 + 3) * 2 + 0] += a_val * b_vec0;
+                        threadResults[(i*4 + 3) * 2 + 1] += a_val * b_vec1;
                     }
                 }
-
                 sycl::group_barrier(item.get_group());
             }
 
+            sycl::float4* C_vec_ptr = reinterpret_cast<sycl::float4*>(d_C);
+
             #pragma unroll
-            for (int i = 0; i < TM; ++i) {
+            for (int j = 0; j < TN; ++j) {
+                int globalCol = cCol + threadCol * TN + j;
+                int globalRow = cRow + threadRow * TM;
+
+                int b_chunk = j / 4;
+                int b_lane  = j % 4;
+                
+                sycl::float4 v0, v1;
+                float* v0_arr = reinterpret_cast<float*>(&v0);
+                float* v1_arr = reinterpret_cast<float*>(&v1);
+
                 #pragma unroll
-                for (int j = 0; j < TN; ++j) {
-                    int global_row = blk_m_offset + tid_m * TM + i;
-                    int global_col = blk_n_offset + tid_n * TN + j;
-                    
-                    d_C[global_col * m + global_row] = threadResults[i * TN + j];
-                }
+                for(int wbIdx=0; wbIdx<4; ++wbIdx) v0_arr[wbIdx] = reinterpret_cast<float*>(&threadResults[(wbIdx) * 2 + b_chunk])[b_lane];
+                #pragma unroll
+                for(int wbIdx=0; wbIdx<4; ++wbIdx) v1_arr[wbIdx] = reinterpret_cast<float*>(&threadResults[(wbIdx+4) * 2 + b_chunk])[b_lane];
+
+                int wbFinal = (globalCol * m + globalRow) / 4;
+                C_vec_ptr[wbFinal] = v0;
+                C_vec_ptr[wbFinal + 1] = v1;
             }
         });
     }).wait();
-
-    //_q.memcpy(_outputC.data(), d_C, m * n * sizeof(float)).wait();
 }

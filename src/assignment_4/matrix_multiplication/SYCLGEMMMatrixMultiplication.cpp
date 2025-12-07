@@ -11,10 +11,11 @@
 
 constexpr int BM = 128;
 constexpr int BN = 128;
-constexpr int BK = 8;
+constexpr int BK = 16;
 constexpr int TM = 8;
 constexpr int TN = 8;
 constexpr int PAD = 4;
+constexpr int TOTAL_THREADS = (BM / TM) * (BN / TN);
 
 MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEMMMatrixMultiplication::operator()() {
     gemm();
@@ -80,18 +81,30 @@ void SYCLGEMMMatrixMultiplication::gemm() {
                 const sycl::float4* A_ptr_vec = reinterpret_cast<const sycl::float4*>(d_A);
                 const sycl::float4* B_ptr_vec = reinterpret_cast<const sycl::float4*>(d_B);
 
-                int idxA = (bkIdx + innerColA) * (m / 4) + (cRow / 4) + innerRowA;
-                As[tid] = A_ptr_vec[idxA];
-                
-                int idxB = (cCol + innerColB) * (k / 4) + (bkIdx / 4) + innerAuxB;
-                
-                sycl::float4 valB = B_ptr_vec[idxB];
-                float* val_B_s = reinterpret_cast<float*>(&valB);
-                
-                Bs[(innerRowB + 0) * (BN + PAD) + innerColB] = val_B_s[0];
-                Bs[(innerRowB + 1) * (BN + PAD) + innerColB] = val_B_s[1];
-                Bs[(innerRowB + 2) * (BN + PAD) + innerColB] = val_B_s[2];
-                Bs[(innerRowB + 3) * (BN + PAD) + innerColB] = val_B_s[3];
+                #pragma unroll
+                for(int l = 0; l < 2; ++l) {
+
+                    int load_tid = tid + l * TOTAL_THREADS;
+                    int innerRowA = load_tid % (BM / 4); 
+                    int innerColA = load_tid / (BM / 4);
+
+                    int idxA = (bkIdx + innerColA) * (m / 4) + (cRow / 4) + innerRowA;
+                    As[load_tid] = A_ptr_vec[idxA];
+
+                    int innerColB = load_tid / 4;      
+                    int innerAuxB = load_tid % 4;      
+                    int innerRowB = innerAuxB * 4;
+
+                    int idxB = (cCol + innerColB) * (k / 4) + (bkIdx / 4) + innerAuxB;
+                    
+                    sycl::float4 valB = B_ptr_vec[idxB];
+                    float* val_B_s = reinterpret_cast<float*>(&valB);
+                    
+                    Bs[(innerRowB + 0) * (BN + PAD) + innerColB] = val_B_s[0];
+                    Bs[(innerRowB + 1) * (BN + PAD) + innerColB] = val_B_s[1];
+                    Bs[(innerRowB + 2) * (BN + PAD) + innerColB] = val_B_s[2];
+                    Bs[(innerRowB + 3) * (BN + PAD) + innerColB] = val_B_s[3];
+                }
 
                 sycl::group_barrier(item.get_group());
 

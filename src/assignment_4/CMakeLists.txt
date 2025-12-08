@@ -36,26 +36,26 @@ target_link_libraries(assignment_4_lib
         benchmark::benchmark
         OpenMP::OpenMP_CXX
 )
-# ####################################################################################
-# # Exercise 2 - Power Iteration with SYCL
-# ####################################################################################
-# add_executable(assignment_4_powerIteration power_iteration/main.cpp)
-# add_sycl_to_target(TARGET assignment_4_powerIteration)
-# target_link_libraries(assignment_4_powerIteration
-#         PRIVATE
-#         assignment_4_lib
-#         benchmark::benchmark_main
-# )
-# ####################################################################################
-# # Exercise 3 - Matrix Multiplication with SYCL
-# ####################################################################################
-# add_executable(assignment_4_matrixMul matrix_multiplication/main.cpp)
-# add_sycl_to_target(TARGET assignment_4_matrixMul)
-# target_link_libraries(assignment_4_matrixMul
-#         PRIVATE
-#         assignment_4_lib
-#         benchmark::benchmark_main
-# )
+####################################################################################
+# Exercise 2 - Power Iteration with SYCL
+####################################################################################
+add_executable(assignment_4_powerIteration power_iteration/main.cpp)
+add_sycl_to_target(TARGET assignment_4_powerIteration)
+target_link_libraries(assignment_4_powerIteration
+        PRIVATE
+        assignment_4_lib
+        benchmark::benchmark_main
+)
+####################################################################################
+# Exercise 3 - Matrix Multiplication with SYCL
+####################################################################################
+add_executable(assignment_4_matrixMul matrix_multiplication/main.cpp)
+add_sycl_to_target(TARGET assignment_4_matrixMul)
+target_link_libraries(assignment_4_matrixMul
+        PRIVATE
+        assignment_4_lib
+        benchmark::benchmark_main
+)
 ####################################################################################
 # Exercise 4 - Heat Equation
 ####################################################################################

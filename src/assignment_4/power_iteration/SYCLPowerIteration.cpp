@@ -44,19 +44,19 @@ void SYCLPowerIteration::matrixVectorMultiply() {
             const size_t j = j_id[0];
             
 
-            sycl::double4 sum_vec = {0.0, 0.0, 0.0, 0.0};
+            sycl::double2 sum_vec = {0.0, 0.0};
             size_t i = 0;
 
             // 1. Packed Loop: Process 4 elements at a time
             // We ensure we don't go out of bounds by checking i + vec_width <= n
-            for (; i + 4 <= n; i += 4) {
+            for (; i + 2 <= n; i += 2) {
                 
                 // Load 4 values from X
                 // We cast the double pointer to a double4 pointer to load chunk
-                sycl::double4 x_val = *reinterpret_cast<const sycl::double4*>(&x_d[i]);
+                sycl::double2 x_val = *reinterpret_cast<const sycl::double2*>(&x_d[i]);
                 
                 // Load 4 values from Matrix Row
-                sycl::double4 A_val = *reinterpret_cast<const sycl::double4*>(&A_d[j * n + i]);
+                sycl::double2 A_val = *reinterpret_cast<const sycl::double2*>(&A_d[j * n + i]);
 
                 // Vectorized Multiply-Add (FMA)
                 // This computes: sum_vec += A_val * x_val (component-wise)
@@ -64,7 +64,7 @@ void SYCLPowerIteration::matrixVectorMultiply() {
             }
 
             // 2. Horizontal Reduction: Sum the components of the vector
-            double sum = sum_vec[0] + sum_vec[1] + sum_vec[2] + sum_vec[3];
+            double sum = sum_vec[0] + sum_vec[1];
             // 3. Remainder Loop: Handle the remaining elements (if n is not divisible by 4)
             for (; i < n; ++i) {
                 sum += A_d[j * n + i] * x_d[i];

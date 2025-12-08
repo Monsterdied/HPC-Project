@@ -100,6 +100,8 @@ namespace hpc::heat {
         _queue.copy(_curValues_device, _curValues.data(), _curValues.size());
     }
 
+    //=====  DOUBLE PRECISION CLASS =============
+
     double OptimizedSYCLStrategy::run() {
         const auto start = std::chrono::high_resolution_clock::now();
         double lastPlotTimeStamp{0.0};
@@ -141,6 +143,54 @@ namespace hpc::heat {
         _queue.wait();
     }
 
+    //=====  SINGLE PRECISION CLASS =============
+
+    double OptimizedSYCLStrategyFloat::run() {
+        const auto start = std::chrono::high_resolution_clock::now();
+        double lastPlotTimeStamp{0.0};
+        LOG_DEBUG("Starting the Heat Simulation...");
+        // LOG_INFO("Running optimized run func");
+        this->loop();
+        LOG_DEBUG("Heat Simulation Finished.");
+        const auto end = std::chrono::high_resolution_clock::now();
+        const auto elapsed_seconds = std::chrono::duration_cast<std::chrono::duration<double>>(end - start);
+        this->finalize();
+        return elapsed_seconds.count();
+    }
+
+    void OptimizedSYCLStrategyFloat::initialize() {
+        // Initialize initial conditions
+        LOG_INFO("Running initializer of float optimized");
+        apply_initial_conditions(_curValues_float, _numberOfCellsPerDirection, _cellSize, _domainOffset);
+    }
+
+    OptimizedSYCLStrategyFloat::OptimizedSYCLStrategyFloat(const unsigned int cells, const std::array<double, 2> &domainSize,
+                       const std::array<double, 2> &domainOffset, const double diffusivity, const double tEnd,
+                       const double plotDt, const bool printVtk)
+        : SYCLStrategy(cells, domainSize, domainOffset, diffusivity, tEnd, plotDt, printVtk),
+          _prevValues_device{(float*) sycl::aligned_alloc_device(128, _numberOfCellsPerDirection[0] * _numberOfCellsPerDirection[1] * sizeof(float), _queue)},
+          _curValues_device{(float*)sycl::aligned_alloc_device(128, _numberOfCellsPerDirection[0] * _numberOfCellsPerDirection[1] * sizeof(float), _queue)},
+          _curValues_float(_numberOfCellsPerDirection[0] * _numberOfCellsPerDirection[1], 0.0)
+        {}
+    OptimizedSYCLStrategyFloat::~OptimizedSYCLStrategyFloat(){
+        sycl::free(_prevValues_device, _queue);
+        sycl::free(_curValues_device, _queue);
+    }
+
+    void OptimizedSYCLStrategyFloat::loop() {
+        _queue.copy(_curValues_float.data(), _curValues_device, _curValues_float.size());
+        _queue.wait();
+        std::array<float, 2> _cellSize_float = {(float) _cellSize[0], (float) _cellSize[1]};
+        for (double t = 0; t < _tEnd; t += _deltaT) {
+            // Swap pingpong buffers
+            std::swap(_curValues_device, _prevValues_device);
+            opt_SYCL_fused_copy_boundary_and_fd_float(_queue, _curValues_device, _prevValues_device, _numberOfCellsPerDirection, _cellSize_float, (float)_diffusivity, (float)_deltaT);
+        }
+        _queue.copy(_curValues_device, _curValues_float.data(), _curValues_float.size());
+        _queue.wait();
+    }
+    TemperatureData OptimizedSYCLStrategyFloat::getTemperatureData() const { return computeStatistics(_curValues_float); }
+
     std::unique_ptr<Strategy> make_strategy(const MODE &mode, unsigned int cells,
                                             const std::array<double, 2> &domainSize,
                                             const std::array<double, 2> &domainOffset, double diffusivity, double tEnd,
@@ -154,6 +204,9 @@ namespace hpc::heat {
                                                       printVtk);
         case MODE::SYCL_Optimized:
             return std::make_unique<OptimizedSYCLStrategy>(cells, domainSize, domainOffset, diffusivity, tEnd, plotDt,
+                                                           printVtk);
+        case MODE::SYCL_Optimized_float:
+            return std::make_unique<OptimizedSYCLStrategyFloat>(cells, domainSize, domainOffset, diffusivity, tEnd, plotDt,
                                                            printVtk);
         }
         return nullptr;

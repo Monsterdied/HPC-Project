@@ -72,7 +72,7 @@ namespace hpc::heat {
          * Returns the temperature data
          * @return TemperatureData structure containing average, minimal, maximal values and mean deviation.
          */
-        [[nodiscard]] TemperatureData getTemperatureData() const;
+        [[nodiscard]] virtual TemperatureData getTemperatureData() const;
 
     protected:
         /**
@@ -156,6 +156,29 @@ namespace hpc::heat {
          */
         void loop() override;
         double *_prevValues_device, *_curValues_device;
+    };
+
+    /**
+     * @brief Optimized implementation of SYCL-based strategy using single precision floats.
+     */
+    class OptimizedSYCLStrategyFloat final : public SYCLStrategy {
+    public:
+        using SYCLStrategy::SYCLStrategy;
+        void initialize() override;
+        OptimizedSYCLStrategyFloat(unsigned int cells, const std::array<double, 2> &domainSize, const std::array<double, 2> &domainOffset,
+                 double diffusivity, double tEnd, double plotDt, bool printVtk);
+        ~OptimizedSYCLStrategyFloat();
+
+        double run() override;
+        [[nodiscard]] TemperatureData getTemperatureData() const override;
+
+    protected:
+        /**
+         * @brief The main simulation loop for optimized SYCL strategy.
+         */
+        void loop() override;
+        float *_prevValues_device, *_curValues_device;
+        vector_type_float _curValues_float;
     };
 
     /**

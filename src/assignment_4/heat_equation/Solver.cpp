@@ -160,4 +160,91 @@ namespace hpc::heat {
         });
     }
 
+    void opt_SYCL_fused_copy_boundary_and_fd_float(
+            sycl::queue &q,
+            float *newValues,
+            float *oldValues,
+            const std::array<unsigned int, 2> &nc,
+            const std::array<float, 2> &cell_size,
+            const float diffusivity,
+            const float dt)
+    {
+        const int Nx = nc[0];
+        const int Ny = nc[1];
+
+        const float dx2 = cell_size[0] * cell_size[0];
+        const float dy2 = cell_size[1] * cell_size[1];
+
+        constexpr int TILE_X = 32;
+        constexpr int TILE_Y = 8;
+
+        auto round_up = [](int x, int b) {
+            return ((x + b - 1) / b) * b;
+        };
+
+        const int gx = round_up(Nx, TILE_X);
+        const int gy = round_up(Ny, TILE_Y);
+
+        q.submit([&](sycl::handler &cgh) {
+                sycl::local_accessor<float, 2> tile(
+                        sycl::range<2>(TILE_Y + 2, TILE_X + 2), cgh);
+
+                sycl::nd_range<2> ndRange(
+                        sycl::range<2>(gy, gx),
+                        sycl::range<2>(TILE_Y, TILE_X));
+
+                cgh.parallel_for(ndRange, [=](sycl::nd_item<2> it) {
+                        const int global_j = it.get_global_id(0); // y
+                        const int global_i = it.get_global_id(1); // x
+
+                        const int local_j  = it.get_local_id(0) + 1;
+                        const int local_i  = it.get_local_id(1) + 1;
+
+                        const int gj = sycl::clamp(global_j, 0, Ny - 1);
+                        const int gi = sycl::clamp(global_i, 0, Nx - 1);
+
+                        const int idx = gj * Nx + gi;
+
+                        tile[local_j][local_i] = oldValues[idx];
+
+                        // Top halo
+                        if (it.get_local_id(0) == 0) {
+                        int gjt = sycl::clamp(gj - 1, 0, Ny - 1);
+                        tile[0][local_i] = oldValues[gjt * Nx + gi];
+                        }
+                        // Bottom halo
+                        if (it.get_local_id(0) == TILE_Y - 1) {
+                            int gjb = sycl::clamp(gj + 1, 0, Ny - 1);
+                            tile[TILE_Y + 1][local_i] = oldValues[gjb * Nx + gi];
+                        }
+                        // Left halo
+                        if (it.get_local_id(1) == 0) {
+                            int gil = sycl::clamp(gi - 1, 0, Nx - 1);
+                            tile[local_j][0] = oldValues[gj * Nx + gil];
+                        }
+                        // Right halo
+                        if (it.get_local_id(1) == TILE_X - 1) {
+                            int gir = sycl::clamp(gi + 1, 0, Nx - 1);
+                            tile[local_j][TILE_X + 1] = oldValues[gj * Nx + gir];
+                        }
+
+                        it.barrier(sycl::access::fence_space::local_space);
+
+                        if (global_i >= Nx || global_j >= Ny)
+                            return;
+
+                        const float center = tile[local_j][local_i];
+                        const float left   = tile[local_j][local_i - 1];
+                        const float right  = tile[local_j][local_i + 1];
+                        const float up     = tile[local_j - 1][local_i];
+                        const float down   = tile[local_j + 1][local_i];
+
+                        const float gradX = (left - 2.0f * center + right) / dx2;
+                        const float gradY = (up   - 2.0f * center + down) / dy2;
+
+                        newValues[gj * Nx + gi] = center + diffusivity * dt * (gradX + gradY);
+                });
+        });
+    }
+
 } // namespace hpc::heat

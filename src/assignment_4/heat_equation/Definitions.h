@@ -72,6 +72,7 @@ namespace hpc::heat {
      * utilizes the aligned allocator with specified alignment.
      */
     using vector_type = aligned_vector<double, ALIGNMENT>;
+    using vector_type_float = aligned_vector<float, ALIGNMENT>;
 
     /** The enum Mode determines the computation kernel in the main method */
     enum class MODE : char {
@@ -80,7 +81,8 @@ namespace hpc::heat {
         /** Use the naive SYCL implementation */
         SYCL_Naive,
         /** Use the optimized SYCL implementation */
-        SYCL_Optimized
+        SYCL_Optimized,
+        SYCL_Optimized_float
     };
 
     /** Mapping from string to enum mode */
@@ -88,6 +90,7 @@ namespace hpc::heat {
         {"open-mp", MODE::OpenMP},
         {"sycl-naive", MODE::SYCL_Naive},
         {"sycl-optimized", MODE::SYCL_Optimized},
+        {"sycl-optimized-float", MODE::SYCL_Optimized_float},
     };
 
     /** Mapping from enum mode to string */
@@ -95,6 +98,7 @@ namespace hpc::heat {
         {MODE::OpenMP, "open-mp"},
         {MODE::SYCL_Naive, "sycl-naive"},
         {MODE::SYCL_Optimized, "sycl-optimized"},
+        {MODE::SYCL_Optimized_float, "sycl-optimized-float"},
     };
 
     /**
@@ -109,7 +113,7 @@ namespace hpc::heat {
             return stringToMode.at(str);
         } catch (const std::out_of_range &) {
             std::stringstream msg{};
-            msg << "Unknown mode '" << str << "' is not contained in [ open-mp, sycl-naive, sycl-optimized ]";
+            msg << "Unknown mode '" << str << "' is not contained in [ open-mp, sycl-naive, sycl-optimized , sycl-optimized-float]";
             throw std::invalid_argument{msg.str()};
         }
     }

@@ -48,6 +48,8 @@ namespace hpc::heat {
      */
     void apply_initial_conditions(vector_type &cells, const std::array<unsigned int, 2> &number_of_cells_per_direction,
                                   const std::array<double, 2> &cell_size, const std::array<double, 2> &domain_offset);
+    void apply_initial_conditions(vector_type_float &cells, const std::array<unsigned int, 2> &number_of_cells_per_direction,
+                                  const std::array<double, 2> &cell_size, const std::array<double, 2> &domain_offset);
 
     /**
      * @brief Fills the halo layer of a grid with boundary conditions.

@@ -37,7 +37,7 @@ int main(const int argc, const char *argv[]) {
     // Define the expected arguments
     parser.add_argument("cells").scan<'u', unsigned int>().help("Number of cells");
     parser.add_argument("-m", "--mode")
-        .choices("open-mp", "sycl-naive", "sycl-optimized")
+        .choices("open-mp", "sycl-naive", "sycl-optimized", "sycl-optimized-float")
         .default_value("open-mp")
         .help("Chose the Computation Backend. Either the OpenMP base version or a naive/ optimized SYCL Kernel");
     parser.add_argument("-p", "--print").flag().help("Prints the computed solution to VTK files");
@@ -128,14 +128,17 @@ int main(const int argc, const char *argv[]) {
 // BENCHMARK(benchmarkHeat<hpc::heat::OpenMPStrategy>)
 //     ->Name("Heat-OpenMP")
 //     ->Unit(benchmark::kMillisecond)
-//     ->DenseRange(10, 50, 5);
+//     ->RangeMultiplier(2)
+//     ->Range(2, 256);
 //
-// BENCHMARK(benchmarkHeat<hpc::heat::NaivSYCLStrategy>)
-//     ->Name("Heat-Sycl-Naive")
-//     ->Unit(benchmark::kMillisecond)
-//     ->DenseRange(10, 50, 5);
+// // BENCHMARK(benchmarkHeat<hpc::heat::NaivSYCLStrategy>)
+// //     ->Name("Heat-Sycl-Naive")
+// //     ->Unit(benchmark::kMillisecond)
+// //     ->RangeMultiplier(2)
+// //     ->Range(2, 128);
 //
 // BENCHMARK(benchmarkHeat<hpc::heat::OptimizedSYCLStrategy>)
 //     ->Name("Heat-Sycl-Optimized")
 //     ->Unit(benchmark::kMillisecond)
-//     ->DenseRange(10, 50, 5);
+//     ->RangeMultiplier(2)
+//     ->Range(2, 256);

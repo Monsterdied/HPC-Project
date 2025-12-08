@@ -15,9 +15,9 @@ void benchmarkPowerIteration(benchmark::State &state) {
     constexpr static unsigned int SEED = 42;
     constexpr static size_t MAX_ITERATIONS = 1000;
     const size_t size = state.range(0);
-    PowerIteration algorithm{size, SEED};
 
     for (auto _ : state) {
+        PowerIteration algorithm{size, SEED};
         const auto start = std::chrono::high_resolution_clock::now();
 
         auto result = algorithm(MAX_ITERATIONS);

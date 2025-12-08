@@ -5,7 +5,6 @@
  *
  * @remark This file is part of the HPC Lab at the Chair of Scientific Computing, Technical University of Munich.
  */
-
 #include "PowerIteration.h"
 
 PowerIteration::PowerIteration(const size_t n, const unsigned long seed)

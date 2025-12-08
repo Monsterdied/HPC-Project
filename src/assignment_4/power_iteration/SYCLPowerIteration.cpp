@@ -7,7 +7,8 @@
  */
 
 #include "SYCLPowerIteration.h"
-
+// include cout iostream
+#include <iostream>
 using namespace cl; 
 
 SYCLPowerIteration::SYCLPowerIteration(const size_t n, const unsigned long seed) : PowerIteration(n, seed) {
@@ -24,28 +25,56 @@ SYCLPowerIteration::~SYCLPowerIteration(){
 
 
 void SYCLPowerIteration::matrixVectorMultiply() {
-    // Explicitly using cl::sycl to resolve namespace issues with AdaptiveCpp/hipSYCL
-    
     const size_t n = static_cast<size_t>(std::sqrt(_matrix.size()));
     if (n == 0) return;
-    //context ctx = q.get_context();
-    //q.copy(_matrix.data(), _matrix_d, _matrix.size());
-    q.copy(_x.data(), _x_d, n);//.wait();
-    // --- 3. Submit the kernel (Device-side computation) ---
+
+    // Copy host vector x to device
+    q.copy(_x.data(), _x_d, n).wait();
+
+    // Capture pointers locally to ensure they are captured by value into the lambda
+    // (Good practice to avoid 'this' dereferencing issues on device)
+    const double* A_d = _matrix_d;
+    const double* x_d = _x_d;
+    double* c_d = _c_d;
+
     q.submit([&](sycl::handler& cgh) {
-        // The pointers A_d, x_d, c_d are passed directly to the kernel
         sycl::range<1> global_range(n);
-        // The kernel computes c_d[j] = A_d[j,:] * x_d[:]
-        cgh.parallel_for(global_range, [=, this](sycl::id<1> j_id) {
+
+        cgh.parallel_for(global_range, [=](sycl::id<1> j_id) {
             const size_t j = j_id[0];
-            double sum = 0.0;
             
-            for (size_t i = 0; i < n; ++i) {
-                sum += _matrix_d[j * n + i] * _x_d[i];
+
+            sycl::double4 sum_vec = {0.0, 0.0, 0.0, 0.0};
+            size_t i = 0;
+
+            // 1. Packed Loop: Process 4 elements at a time
+            // We ensure we don't go out of bounds by checking i + vec_width <= n
+            for (; i + 4 <= n; i += 4) {
+                
+                // Load 4 values from X
+                // We cast the double pointer to a double4 pointer to load chunk
+                sycl::double4 x_val = *reinterpret_cast<const sycl::double4*>(&x_d[i]);
+                
+                // Load 4 values from Matrix Row
+                sycl::double4 A_val = *reinterpret_cast<const sycl::double4*>(&A_d[j * n + i]);
+
+                // Vectorized Multiply-Add (FMA)
+                // This computes: sum_vec += A_val * x_val (component-wise)
+                sum_vec += A_val * x_val;
             }
-            _c_d[j] = sum;
+
+            // 2. Horizontal Reduction: Sum the components of the vector
+            double sum = sum_vec[0] + sum_vec[1] + sum_vec[2] + sum_vec[3];
+            // 3. Remainder Loop: Handle the remaining elements (if n is not divisible by 4)
+            for (; i < n; ++i) {
+                sum += A_d[j * n + i] * x_d[i];
+            }
+
+            c_d[j] = sum;
         });
     }).wait();
+
+    // Copy result back to host
     q.copy(_c_d, _c.data(), n); 
     q.wait();
 }

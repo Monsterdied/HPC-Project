@@ -53,10 +53,14 @@ void SYCLPowerIteration::matrixVectorMultiply() {
                 
                 // Load 4 values from X
                 // We cast the double pointer to a double4 pointer to load chunk
-                sycl::double2 x_val = *reinterpret_cast<const sycl::double2*>(&x_d[i]);
+                sycl::double2 x_val { x_d[i], x_d[i+1] };
+                
+                size_t row_idx = j * n + i;
+                sycl::double2 A_val { A_d[row_idx], A_d[row_idx+1] };
+                //sycl::double2 x_val = *reinterpret_cast<const sycl::double2*>(&x_d[i]);
                 
                 // Load 4 values from Matrix Row
-                sycl::double2 A_val = *reinterpret_cast<const sycl::double2*>(&A_d[j * n + i]);
+                //sycl::double2 A_val = *reinterpret_cast<const sycl::double2*>(&A_d[j * n + i]);
 
                 // Vectorized Multiply-Add (FMA)
                 // This computes: sum_vec += A_val * x_val (component-wise)

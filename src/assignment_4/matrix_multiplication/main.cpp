@@ -11,6 +11,7 @@
 
 #include "SYCLGEMMMatrixMultiplication.h"
 #include "SYCLGEPPMatrixMultiplication.h"
+#include "SYCLGEBPMatrixMultiplication.h"
 #include "benchmark/benchmark.h"
 #include "common/MatrixMultiplication.h"
 
@@ -62,12 +63,21 @@ BENCHMARK(benchmarkMatMul<SYCLGEMMMatrixMultiplication>)
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
     ->RangeMultiplier(2)
-    ->Range(128, 4096)
+    ->Range(128, 4096 * 4)
     ->Complexity();
 
-/*BENCHMARK(benchmarkMatMul<SYCLGEPPMatrixMultiplication>)
+BENCHMARK(benchmarkMatMul<SYCLGEPPMatrixMultiplication>)
     ->Name("MatMul-SYCL-GEPP")
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
-    ->Arg(1024)
-    ->Complexity();*/
+    -->RangeMultiplier(2)
+    ->Range(128, 4096 * 4)
+    ->Complexity();
+
+BENCHMARK(benchmarkMatMul<SYCLGEBPMatrixMultiplication>)
+    ->Name("MatMul-SYCL-GEBP")
+    ->Iterations(10)
+    ->Unit(benchmark::kMillisecond)
+    -->RangeMultiplier(2)
+    ->Range(128, 4096 * 4)
+    ->Complexity();

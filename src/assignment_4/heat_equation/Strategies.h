@@ -61,7 +61,7 @@ namespace hpc::heat {
          * @brief Runs the simulation.
          * @return the runtime in seconds
          */
-        double run();
+        virtual double run();
 
         /**
          * @brief Initializes the simulation.
@@ -72,7 +72,7 @@ namespace hpc::heat {
          * Returns the temperature data
          * @return TemperatureData structure containing average, minimal, maximal values and mean deviation.
          */
-        [[nodiscard]] TemperatureData getTemperatureData() const;
+        [[nodiscard]] virtual TemperatureData getTemperatureData() const;
 
     protected:
         /**
@@ -116,6 +116,7 @@ namespace hpc::heat {
         using Strategy::Strategy;
 
     protected:
+        sycl::queue _queue{sycl::default_selector_v};
         // TODO: Maybe add a SYCL queue as member as it is required by both subclasses? Just some suggestion :)
     };
 
@@ -125,12 +126,16 @@ namespace hpc::heat {
     class NaivSYCLStrategy final : public SYCLStrategy {
     public:
         using SYCLStrategy::SYCLStrategy;
+        NaivSYCLStrategy(unsigned int cells, const std::array<double, 2> &domainSize, const std::array<double, 2> &domainOffset,
+                 double diffusivity, double tEnd, double plotDt, bool printVtk);
+        ~NaivSYCLStrategy();
 
     protected:
         /**
          * @brief The main simulation loop for naive SYCL strategy.
          */
         void loop() override;
+        double *_prevValues_device, *_curValues_device;
     };
 
     /**
@@ -139,12 +144,41 @@ namespace hpc::heat {
     class OptimizedSYCLStrategy final : public SYCLStrategy {
     public:
         using SYCLStrategy::SYCLStrategy;
+        OptimizedSYCLStrategy(unsigned int cells, const std::array<double, 2> &domainSize, const std::array<double, 2> &domainOffset,
+                 double diffusivity, double tEnd, double plotDt, bool printVtk);
+        ~OptimizedSYCLStrategy();
+
+        double run() override;
 
     protected:
         /**
          * @brief The main simulation loop for optimized SYCL strategy.
          */
         void loop() override;
+        double *_prevValues_device, *_curValues_device;
+    };
+
+    /**
+     * @brief Optimized implementation of SYCL-based strategy using single precision floats.
+     */
+    class OptimizedSYCLStrategyFloat final : public SYCLStrategy {
+    public:
+        using SYCLStrategy::SYCLStrategy;
+        void initialize() override;
+        OptimizedSYCLStrategyFloat(unsigned int cells, const std::array<double, 2> &domainSize, const std::array<double, 2> &domainOffset,
+                 double diffusivity, double tEnd, double plotDt, bool printVtk);
+        ~OptimizedSYCLStrategyFloat();
+
+        double run() override;
+        [[nodiscard]] TemperatureData getTemperatureData() const override;
+
+    protected:
+        /**
+         * @brief The main simulation loop for optimized SYCL strategy.
+         */
+        void loop() override;
+        float *_prevValues_device, *_curValues_device;
+        vector_type_float _curValues_float;
     };
 
     /**

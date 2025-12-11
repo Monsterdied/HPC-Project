@@ -10,6 +10,9 @@
 
 #include "CL/sycl.hpp"
 #include "PowerIteration.h"
+#include <cmath>
+#include <stdexcept>
+using namespace cl;
 
 /**
  * @class SYCLPowerIteration
@@ -21,8 +24,10 @@
 class SYCLPowerIteration final : public PowerIteration {
 
 public:
-
-    // TODO: You might want your own constructor to save SYCL data structures in member variables
+    //constructor declaration
+    SYCLPowerIteration(const size_t n, const unsigned long seed);
+    //Destructor for USM cleanup
+    ~SYCLPowerIteration(); 
 
 protected:
     /**
@@ -31,4 +36,9 @@ protected:
      * in parallel on a GPU or other accelerators.
      */
     void matrixVectorMultiply() override;
+private:
+    cl::sycl::queue q{cl::sycl::default_selector_v};
+    double *_matrix_d;
+    double *_x_d;
+    double *_c_d;
 };

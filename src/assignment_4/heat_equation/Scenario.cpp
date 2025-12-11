@@ -38,6 +38,29 @@ namespace hpc::heat {
         }
     }
 
+    void apply_initial_conditions(vector_type_float &cells, const std::array<unsigned int, 2> &number_of_cells_per_direction,
+                                  const std::array<double, 2> &cell_size, const std::array<double, 2> &domain_offset) {
+
+        const double bottomLeftPosition[2] = {domain_offset[0] + 0.5 * cell_size[0],
+                                              domain_offset[1] + 0.5 * cell_size[1]};
+
+        // vertical position of cell
+#pragma omp parallel for
+        for (int y = 0; y < number_of_cells_per_direction[1]; y++) {
+
+            const double y_pos = y * cell_size[1] + bottomLeftPosition[1];
+
+            // horizontal position of cell
+            for (int x = 0; x < number_of_cells_per_direction[0]; x++) {
+
+                int myCellPosition = x + y * number_of_cells_per_direction[0];
+                const double x_pos = x * cell_size[0] + bottomLeftPosition[0];
+
+                cells[myCellPosition] = (float)initialCondition(x_pos, y_pos);
+            }
+        }
+    }
+
     void apply_boundary_conditions_to_halo(vector_type &cellValuesWithHalo,
                                            const std::array<unsigned int, 2> &number_of_cells_per_direction) {
 

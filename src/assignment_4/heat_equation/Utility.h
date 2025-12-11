@@ -69,5 +69,6 @@ namespace hpc::heat {
      * @return structure containing temperature data
      */
     TemperatureData computeStatistics(const vector_type &cellValues);
+    TemperatureData computeStatistics(const vector_type_float &cellValues);
 
 } // namespace hpc::heat

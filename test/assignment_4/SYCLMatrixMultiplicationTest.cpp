@@ -9,6 +9,7 @@
 #include <sstream>
 #include "assignment_4/matrix_multiplication/SYCLGEMMMatrixMultiplication.h"
 #include "assignment_4/matrix_multiplication/SYCLGEPPMatrixMultiplication.h"
+#include "assignment_4/matrix_multiplication/SYCLGEBPMatrixMultiplication.h"
 #include "common/MatrixMultiplication.h"
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
@@ -44,7 +45,17 @@ TEST_P(SYCLMatrixMultiplicationTest, Compare_Standard_And_GEMM_SYCL) {
 
 TEST_P(SYCLMatrixMultiplicationTest, Compare_Standard_And_GEPP_SYCL) {
     const int index = GetParam();
-    SYCLGEPPMatrixMultiplication matMul{TESTING_SIZE[index], TESTING_SIZE[index] / 8, SEED};
+    SYCLGEPPMatrixMultiplication matMul{TESTING_SIZE[index], SEED};
+
+    const auto actualResult = matMul();
+
+    ASSERT_EQ(EXPECTED_RESULTS[index].size(), actualResult.size()) << "Result matrices have different sizes";
+    ASSERT_THAT(actualResult, Pointwise(DoubleNear(TEST_EPSILON), EXPECTED_RESULTS[index]));
+}
+
+TEST_P(SYCLMatrixMultiplicationTest, Compare_Standard_And_GEBP_SYCL) {
+    const int index = GetParam();
+    SYCLGEBPMatrixMultiplication matMul{TESTING_SIZE[index], SEED};
 
     const auto actualResult = matMul();
 

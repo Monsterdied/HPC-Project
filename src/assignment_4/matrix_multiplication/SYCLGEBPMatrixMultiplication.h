@@ -37,6 +37,7 @@ public:
 
     //using MatrixMultiplication<float, 32, USMAllocator<float>>::MatrixMultiplication;
     SYCLGEBPMatrixMultiplication(const int size, const unsigned int seed = 42u);
+    ~SYCLGEBPMatrixMultiplication();
 
     void compute_only() override;
 

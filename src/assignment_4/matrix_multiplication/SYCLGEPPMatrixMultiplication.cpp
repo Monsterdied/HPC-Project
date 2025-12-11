@@ -9,8 +9,9 @@
 
 #include "SYCLGEPPMatrixMultiplication.h"
 
-MatrixMultiplication<double, 32, USMAllocator<double>>::vector_type SYCLGEPPMatrixMultiplication::operator()() {
-    gemm(_inputA.data(), _inputB.data());
+MatrixMultiplication<float, 32, USMAllocator<float>>::vector_type SYCLGEPPMatrixMultiplication::operator()() {
+    gemm();
+    _q.memcpy(_outputC.data(), _d_C, _m * _n * sizeof(float)).wait();
     return _outputC;
 }
 
@@ -25,7 +26,17 @@ SYCLGEPPMatrixMultiplication::SYCLGEPPMatrixMultiplication(const int size, const
     _q.wait();
 }
 
-void SYCLGEPPMatrixMultiplication::gemm(const double *A, const double *B) {
+SYCLGEPPMatrixMultiplication::~SYCLGEPPMatrixMultiplication() {
+    sycl::free(_d_A, _q);
+    sycl::free(_d_B, _q);
+    sycl::free(_d_C, _q);
+}
+
+void SYCLGEPPMatrixMultiplication::compute_only() {
+    gemm();
+}
+
+void SYCLGEPPMatrixMultiplication::gemm() {
     float* d_A = _d_A;
     float* d_B = _d_B;
     float* d_C = _d_C;
@@ -33,15 +44,16 @@ void SYCLGEPPMatrixMultiplication::gemm(const double *A, const double *B) {
     int m = _m; 
     int n = _n;
     int k = _k;
+    int panelSize = _panelSize;
 
-    sycl::range<2> local_range(BLOCK_SIZE, BLOCK_SIZE);
+    sycl::range<2> local_range(panelSize, panelSize);
     sycl::range<2> global_range(n, m);
     sycl::nd_range<2> kernel_range(global_range, local_range);
 
     _q.submit([&](sycl::handler& h) {
 
-        sycl::local_accessor<float, 1> As(sycl::range<1>(BLOCK_SIZE * BLOCK_SIZE), h);
-        sycl::local_accessor<float, 1> Bs(sycl::range<1>(BLOCK_SIZE * BLOCK_SIZE), h);
+        sycl::local_accessor<float, 1> As(sycl::range<1>(panelSize * panelSize), h);
+        sycl::local_accessor<float, 1> Bs(sycl::range<1>(panelSize * panelSize), h);
 
         h.parallel_for(kernel_range, [=](sycl::nd_item<2> item) {
             int j = item.get_global_id(0);
@@ -51,16 +63,16 @@ void SYCLGEPPMatrixMultiplication::gemm(const double *A, const double *B) {
 
             float sum = 0.0f;
 
-            for (int bkIdx = 0; bkIdx < k; bkIdx += BLOCK_SIZE) {
+            for (int bkIdx = 0; bkIdx < k; bkIdx += panelSize) {
 
-                As[loc_j * BLOCK_SIZE + loc_i] = d_A[(bkIdx + loc_j) * m + i];
-                Bs[loc_j * BLOCK_SIZE + loc_i] = d_B[j * k + (bkIdx + loc_i)];
+                As[loc_j * panelSize + loc_i] = d_A[(bkIdx + loc_j) * m + i];
+                Bs[loc_j * panelSize + loc_i] = d_B[j * k + (bkIdx + loc_i)];
 
                 sycl::group_barrier(item.get_group());
 
-                for (int dotIdx = 0; dotIdx < BLOCK_SIZE; ++dotIdx) {
-                    float a_val = As[dotIdx * BLOCK_SIZE + loc_i]; 
-                    float b_val = Bs[loc_j * BLOCK_SIZE + dotIdx];
+                for (int dotIdx = 0; dotIdx < panelSize; ++dotIdx) {
+                    float a_val = As[dotIdx * panelSize + loc_i]; 
+                    float b_val = Bs[loc_j * panelSize + dotIdx];
 
                     sum += a_val * b_val;
                 }

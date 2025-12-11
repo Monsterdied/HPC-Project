@@ -26,6 +26,12 @@ SYCLGEMMMatrixMultiplication::SYCLGEMMMatrixMultiplication(const int size, const
     _q.wait();
 }
 
+SYCLGEMMMatrixMultiplication::~SYCLGEMMMatrixMultiplication() {
+    sycl::free(_d_A, _q);
+    sycl::free(_d_B, _q);
+    sycl::free(_d_C, _q);
+}
+
 void SYCLGEMMMatrixMultiplication::compute_only() {
     gemm();
 }

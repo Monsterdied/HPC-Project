@@ -63,21 +63,21 @@ BENCHMARK(benchmarkMatMul<SYCLGEMMMatrixMultiplication>)
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
     ->RangeMultiplier(2)
-    ->Range(128, 4096 * 4)
+    ->Range(128, 4096 * 2)
     ->Complexity();
 
 BENCHMARK(benchmarkMatMul<SYCLGEPPMatrixMultiplication>)
     ->Name("MatMul-SYCL-GEPP")
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
-    -->RangeMultiplier(2)
-    ->Range(128, 4096 * 4)
+    ->RangeMultiplier(2)
+    ->Range(128, 4096 * 2)
     ->Complexity();
 
 BENCHMARK(benchmarkMatMul<SYCLGEBPMatrixMultiplication>)
     ->Name("MatMul-SYCL-GEBP")
     ->Iterations(10)
     ->Unit(benchmark::kMillisecond)
-    -->RangeMultiplier(2)
+    ->RangeMultiplier(2)
     ->Range(128, 4096 * 4)
     ->Complexity();

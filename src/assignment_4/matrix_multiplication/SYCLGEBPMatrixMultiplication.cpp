@@ -34,6 +34,12 @@ SYCLGEBPMatrixMultiplication::SYCLGEBPMatrixMultiplication(const int size, const
     _q.wait();
 }
 
+SYCLGEBPMatrixMultiplication::~SYCLGEBPMatrixMultiplication() {
+    sycl::free(_d_A, _q);
+    sycl::free(_d_B, _q);
+    sycl::free(_d_C, _q);
+}
+
 void SYCLGEBPMatrixMultiplication::compute_only() {
     gemm();
 }

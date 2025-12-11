@@ -38,6 +38,7 @@ public:
 
     //using MatrixMultiplication<float, 32, USMAllocator<float>>::MatrixMultiplication;
     SYCLGEMMMatrixMultiplication(const int size, const unsigned int seed = 42u);
+    ~SYCLGEMMMatrixMultiplication();
 
     void compute_only() override;
 

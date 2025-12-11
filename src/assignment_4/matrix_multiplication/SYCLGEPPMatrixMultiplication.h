@@ -17,7 +17,7 @@
  * @brief Implements matrix multiplication by using a SYCL kernel over the panels
  * of the two matrices.
  */
-class SYCLGEPPMatrixMultiplication final : public MatrixMultiplication<double, 32, USMAllocator<double>> {
+class SYCLGEPPMatrixMultiplication final : public MatrixMultiplication<float, 32, USMAllocator<float>> {
 
     /** Overall matrix size. */
     int _s;
@@ -44,10 +44,13 @@ public:
     vector_type operator()() override;
 
     SYCLGEPPMatrixMultiplication(const int size, const unsigned int seed = 42u);
+    ~SYCLGEPPMatrixMultiplication();
+
+    void compute_only() override;
 
 private:
     /**
      * @brief General Multiplication Matrix-Matrix (GEMM) function to perform matrix multiplication.
      */
-    void gemm(const double *A, const double *B);
+    void gemm();
 };

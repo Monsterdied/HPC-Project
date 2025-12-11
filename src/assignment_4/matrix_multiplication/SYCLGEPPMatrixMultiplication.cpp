@@ -14,13 +14,19 @@ MatrixMultiplication<double, 32, USMAllocator<double>>::vector_type SYCLGEPPMatr
     return _outputC;
 }
 
+SYCLGEPPMatrixMultiplication::SYCLGEPPMatrixMultiplication(const int size, const unsigned int seed): MatrixMultiplication(size, seed) {
+    _d_A = sycl::malloc_device<float>(_m * _k, _q);
+    _d_B = sycl::malloc_device<float>(_k * _n, _q);
+    _d_C = sycl::malloc_device<float>(_m * _n, _q);
+
+    _q.memcpy(_d_A, _inputA.data(), _m * _k * sizeof(float));
+    _q.memcpy(_d_B, _inputB.data(), _k * _n * sizeof(float));
+    _q.memset(_d_C, 0, _m * _n * sizeof(float));
+    _q.wait();
+}
+
 void SYCLGEPPMatrixMultiplication::gemm(const double *A, const double *B) {
     for (int k = 0; k < _s; k += _panelSize) {
         gepp(A + k * _s, B + k);
     }
-}
-
-void SYCLGEPPMatrixMultiplication::gepp(const double *A, const double *B) {
-    // TODO: Implement the GEPP using SYCL
-    throw std::runtime_error("TODO: Your task :)");
 }

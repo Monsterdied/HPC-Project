@@ -21,12 +21,16 @@ class SYCLGEPPMatrixMultiplication final : public MatrixMultiplication<double, 3
 
     /** Overall matrix size. */
     int _s;
+    float* _d_A;
+    float* _d_B;
+    float* _d_C;
+    sycl::queue _q;
 
     /**
      * Size of the panels used in matrix multiplication.
      * Used to break down the matrices into smaller submatrices or blocks for better cache performance.
      */
-    int _panelSize;
+    int _panelSize = 32;
 
 public:
 
@@ -39,19 +43,11 @@ public:
      */
     vector_type operator()() override;
 
-    using MatrixMultiplication<double, 32, USMAllocator<double>>::MatrixMultiplication;
+    SYCLGEPPMatrixMultiplication(const int size, const unsigned int seed = 42u);
 
 private:
     /**
      * @brief General Multiplication Matrix-Matrix (GEMM) function to perform matrix multiplication.
      */
     void gemm(const double *A, const double *B);
-
-    /**
-     * @brief General Multiplication Panel-Panel (GEPP) to partition the matrix for GEMM.
-     *
-     * @param A Pointer to matrix A.
-     * @param B Pointer to matrix B.
-     */
-    void gepp(const double *A, const double *B);
 };

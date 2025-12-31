@@ -148,7 +148,19 @@ elseif(WITH_SOLVER STREQUAL "Rusanov")
 endif()
 
 find_package(Catch2 REQUIRED)
-find_package(SWE-Solvers REQUIRED)
+
+set(SWE_SOLVERS_DEVELOPER_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../SWE-Solvers" CACHE PATH "Path to local SWE-Solvers")
+
+if(EXISTS "${SWE_SOLVERS_DEVELOPER_PATH}/CMakeLists.txt")
+    message(STATUS ">>> DEVELOPER MODE: Using local solvers from ${SWE_SOLVERS_DEVELOPER_PATH}")
+    
+    set(FETCHCONTENT_SOURCE_DIR_SWE-SOLVERS "${SWE_SOLVERS_DEVELOPER_PATH}" CACHE PATH "" FORCE)
+    
+    add_subdirectory("${SWE_SOLVERS_DEVELOPER_PATH}" "${CMAKE_CURRENT_BINARY_DIR}/SWE-Solvers-build")
+else()
+    message(STATUS ">>> Using remote/system solvers via find_package")
+    find_package(SWE-Solvers REQUIRED)
+endif()
 
 add_subdirectory(Source)
 add_subdirectory(Tests)

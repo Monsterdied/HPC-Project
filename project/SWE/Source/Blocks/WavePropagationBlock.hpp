@@ -85,6 +85,8 @@ namespace Blocks {
     //! net-updates for the y-momentums of the cells above the horizontal edges.
     Tools::Float2D<RealType> hvNetUpdatesAbove_;
 
+    RealType maxWaveSpeed_;
+
   public:
     /**
      * Constructor of a Blocks::WavePropagationBlock.
@@ -145,6 +147,8 @@ namespace Blocks {
      * maximum allowed time step size
      */
     void computeNumericalFluxes() override;
+
+    void computeBoundaryFluxes();
 
     /**
      * Updates the unknowns with the already computed net-updates.

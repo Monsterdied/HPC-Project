@@ -84,6 +84,16 @@ void exchangeBottomTopGhostLayers(
   const Blocks::Block1D* topNeighborOutflow,
   MPI_Datatype           mpiRow
 );
+void startExchange(
+  const int leftNeighborRank, const int rightNeighborRank, 
+  const int bottomNeighborRank, const int topNeighborRank,
+  Blocks::Block1D* o_leftInflow, const Blocks::Block1D* leftOutflow,
+  Blocks::Block1D* o_rightInflow, const Blocks::Block1D* rightOutflow,
+  Blocks::Block1D* o_bottomInflow, const Blocks::Block1D* bottomOutflow,
+  Blocks::Block1D* o_topInflow, const Blocks::Block1D* topOutflow,
+  MPI_Datatype mpiCol, MPI_Datatype mpiRow,
+  std::vector<MPI_Request>& requests
+);
 
 int main(int argc, char** argv) {
   //! MPI Rank of a process.
@@ -181,7 +191,7 @@ int main(int argc, char** argv) {
                        / numberOfGridCellsY;
   Tools::Logger::logger.printCellSize(cellSizeX, cellSizeY);
 
-  auto waveBlock = Blocks::Block::getBlockInstance(nXLocal, nYLocal, cellSizeX, cellSizeY);
+  Blocks::WavePropagationBlock* waveBlock = static_cast<Blocks::WavePropagationBlock*>(Blocks::Block::getBlockInstance(nXLocal, nYLocal, cellSizeX, cellSizeY));
 
   // Get the origin from the scenario
   RealType originX = scenario.getBoundaryPos(BoundaryEdge::Left) + blockPositionX * nXNormal * cellSizeX;
@@ -333,6 +343,7 @@ int main(int argc, char** argv) {
   progressBar.update(simulationTime);
 
   unsigned int iterations = 0;
+  std::vector<MPI_Request> requests(24);
 
   // Loop over checkpoints
   for (int cp = 1; cp <= numberOfCheckPoints; cp++) {
@@ -341,23 +352,39 @@ int main(int argc, char** argv) {
       // Reset CPU-Communication clock
       Tools::Logger::logger.resetClockToCurrentTime("CPU-Communication");
 
-      // Exchange ghost and copy layers
+      /* Exchange ghost and copy layers
       exchangeLeftRightGhostLayers(
         leftNeighborRank, leftInflow, leftOutflow, rightNeighborRank, rightInflow, rightOutflow, mpiCol
       );
 
       exchangeBottomTopGhostLayers(
         bottomNeighborRank, bottomInflow, bottomOutflow, topNeighborRank, topInflow, topOutflow, mpiRow
+      );*/
+
+      startExchange(
+        leftNeighborRank, rightNeighborRank, bottomNeighborRank, topNeighborRank,
+        leftInflow, leftOutflow,
+        rightInflow, rightOutflow,
+        bottomInflow, bottomOutflow,
+        topInflow, topOutflow,
+        mpiCol, mpiRow,
+        requests
       );
 
       // Reset the cpu clock
       Tools::Logger::logger.resetClockToCurrentTime("CPU");
 
+      // Compute numerical flux on each edge
+      waveBlock->computeNumericalFluxes();
+
+      // Wait for all communications to finish
+      MPI_Waitall(static_cast<int>(requests.size()), requests.data(), MPI_STATUSES_IGNORE);
+
       // Set values in ghost cells
       waveBlock->setGhostLayer();
 
-      // Compute numerical flux on each edge
-      waveBlock->computeNumericalFluxes();
+      // Compute boundary fluxes
+      waveBlock->computeBoundaryFluxes();
 
       // Approximate the maximum time step
       // waveBlock->computeMaxTimeStep();
@@ -457,6 +484,52 @@ int computeNumberOfBlockRows(int numberOfProcesses) {
   while (numberOfProcesses % numberOfRows != 0)
     numberOfRows--;
   return numberOfRows;
+}
+
+void startExchange(
+  const int leftNeighborRank, const int rightNeighborRank, 
+  const int bottomNeighborRank, const int topNeighborRank,
+  Blocks::Block1D* o_leftInflow, const Blocks::Block1D* leftOutflow,
+  Blocks::Block1D* o_rightInflow, const Blocks::Block1D* rightOutflow,
+  Blocks::Block1D* o_bottomInflow, const Blocks::Block1D* bottomOutflow,
+  Blocks::Block1D* o_topInflow, const Blocks::Block1D* topOutflow,
+  MPI_Datatype mpiCol, MPI_Datatype mpiRow,
+  std::vector<MPI_Request>& requests
+) {
+  requests.resize(24);
+  int rIdx = 0;
+
+  MPI_Irecv(o_leftInflow->h.getData(),  1, mpiCol, leftNeighborRank, 4, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Irecv(o_leftInflow->hu.getData(), 1, mpiCol, leftNeighborRank, 5, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Irecv(o_leftInflow->hv.getData(), 1, mpiCol, leftNeighborRank, 6, MPI_COMM_WORLD, &requests[rIdx++]);
+
+  MPI_Irecv(o_rightInflow->h.getData(),  1, mpiCol, rightNeighborRank, 1, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Irecv(o_rightInflow->hu.getData(), 1, mpiCol, rightNeighborRank, 2, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Irecv(o_rightInflow->hv.getData(), 1, mpiCol, rightNeighborRank, 3, MPI_COMM_WORLD, &requests[rIdx++]);
+
+  MPI_Irecv(o_bottomInflow->h.getData(),  1, mpiRow, bottomNeighborRank, 14, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Irecv(o_bottomInflow->hu.getData(), 1, mpiRow, bottomNeighborRank, 15, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Irecv(o_bottomInflow->hv.getData(), 1, mpiRow, bottomNeighborRank, 16, MPI_COMM_WORLD, &requests[rIdx++]);
+
+  MPI_Irecv(o_topInflow->h.getData(),  1, mpiRow, topNeighborRank, 11, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Irecv(o_topInflow->hu.getData(), 1, mpiRow, topNeighborRank, 12, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Irecv(o_topInflow->hv.getData(), 1, mpiRow, topNeighborRank, 13, MPI_COMM_WORLD, &requests[rIdx++]);
+
+  MPI_Isend(leftOutflow->h.getData(),  1, mpiCol, leftNeighborRank, 1, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Isend(leftOutflow->hu.getData(), 1, mpiCol, leftNeighborRank, 2, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Isend(leftOutflow->hv.getData(), 1, mpiCol, leftNeighborRank, 3, MPI_COMM_WORLD, &requests[rIdx++]);
+
+  MPI_Isend(rightOutflow->h.getData(),  1, mpiCol, rightNeighborRank, 4, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Isend(rightOutflow->hu.getData(), 1, mpiCol, rightNeighborRank, 5, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Isend(rightOutflow->hv.getData(), 1, mpiCol, rightNeighborRank, 6, MPI_COMM_WORLD, &requests[rIdx++]);
+
+  MPI_Isend(bottomOutflow->h.getData(),  1, mpiRow, bottomNeighborRank, 11, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Isend(bottomOutflow->hu.getData(), 1, mpiRow, bottomNeighborRank, 12, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Isend(bottomOutflow->hv.getData(), 1, mpiRow, bottomNeighborRank, 13, MPI_COMM_WORLD, &requests[rIdx++]);
+
+  MPI_Isend(topOutflow->h.getData(),  1, mpiRow, topNeighborRank, 14, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Isend(topOutflow->hu.getData(), 1, mpiRow, topNeighborRank, 15, MPI_COMM_WORLD, &requests[rIdx++]);
+  MPI_Isend(topOutflow->hv.getData(), 1, mpiRow, topNeighborRank, 16, MPI_COMM_WORLD, &requests[rIdx++]);
 }
 
 void exchangeLeftRightGhostLayers(

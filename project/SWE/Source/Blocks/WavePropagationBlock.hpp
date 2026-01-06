@@ -36,6 +36,8 @@
 #include "HybridSolver.hpp"
 #elif defined(WITH_SOLVER_FWAVE)
 #include "FWaveSolver.hpp"
+#elif defined(WITH_SOLVER_FWAVE_VEC)
+#include "FWaveVecSolver.hpp"
 #elif defined(WITH_SOLVER_AUGRIE)
 #include "AugRieSolver.hpp"
 #else
@@ -60,6 +62,9 @@ namespace Blocks {
 #elif defined(WITH_SOLVER_FWAVE)
     //! F-wave Riemann solver
     Solvers::FWaveSolver<RealType> wavePropagationSolver_;
+#elif defined(WITH_SOLVER_FWAVE_VEC)
+    //! F-wave Vectorized Riemann solver
+    Solvers::FWaveVecSolver<RealType> wavePropagationSolver_;
 #elif defined(WITH_SOLVER_AUGRIE)
     //! Approximate Augmented Riemann solver
     Solvers::AugRieSolver<RealType> wavePropagationSolver_;

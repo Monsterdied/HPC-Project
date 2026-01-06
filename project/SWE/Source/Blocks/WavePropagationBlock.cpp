@@ -65,6 +65,9 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
 
   // Compute the net-updates for the vertical edges
   for (int i = 2; i < nx_ + 1; i++) {
+    #ifdef ENABLE_VECTORIZATION
+    #pragma omp simd
+    #endif
     for (int j = 1; j < ny_ + 1; ++j) {
       RealType maxEdgeSpeed = RealType(0.0);
 
@@ -89,6 +92,9 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
 
   // Compute the net-updates for the horizontal edges
   for (int i = 1; i < nx_ + 1; i++) {
+    #ifdef ENABLE_VECTORIZATION
+    #pragma omp simd
+    #endif
     for (int j = 2; j < ny_ + 1; j++) {
       RealType maxEdgeSpeed = RealType(0.0);
 
@@ -117,6 +123,9 @@ void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
 
   // Compute the net-updates for the vertical edges
   for (int i = 1; i < nx_ + 2; i += nx_) {
+    #ifdef ENABLE_VECTORIZATION
+    #pragma omp simd
+    #endif
     for (int j = 1; j < ny_ + 1; ++j) {
       RealType maxEdgeSpeed = RealType(0.0);
 
@@ -140,6 +149,9 @@ void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
   }
 
   // Compute the net-updates for the horizontal edges
+  #ifdef ENABLE_VECTORIZATION
+  #pragma omp simd
+  #endif
   for (int i = 1; i < nx_ + 1; i++) {
     for (int j = 1; j < ny_ + 2; j += ny_) {
       RealType maxEdgeSpeed = RealType(0.0);

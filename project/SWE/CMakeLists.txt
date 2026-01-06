@@ -130,15 +130,18 @@ endif()
 
 list(APPEND AVAILABLE_SOLVERS
   "FWave"
+  "FWaveVec"
   "HLLE"
   "AugRie"
   "Rusanov"
 )
-set(WITH_SOLVER "FWave" CACHE STRING "Choose which Riemann solver to use (${AVAILABLE_SOLVERS})")
+set(WITH_SOLVER "FWaveVec" CACHE STRING "Choose which Riemann solver to use (${AVAILABLE_SOLVERS})")
 set_property(CACHE WITH_SOLVER PROPERTY STRINGS ${AVAILABLE_SOLVERS})
 
 if(WITH_SOLVER STREQUAL "FWave")
   target_compile_definitions(SWE-Interface INTERFACE WITH_SOLVER_FWAVE)
+elseif(WITH_SOLVER STREQUAL "FWaveVec")
+  target_compile_definitions(SWE-Interface INTERFACE WITH_SOLVER_FWAVE_VEC)
 elseif(WITH_SOLVER STREQUAL "HLLE")
   target_compile_definitions(SWE-Interface INTERFACE WITH_SOLVER_HLLE)
 elseif(WITH_SOLVER STREQUAL "AugRie")

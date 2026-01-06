@@ -30,7 +30,7 @@
 #include "Block.hpp"
 
 #if !defined(ENABLE_CUDA)
-#if defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_AUGRIE) || defined(WITH_SOLVER_HLLE)
+#if defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_FWAVE_VEC) || defined(WITH_SOLVER_AUGRIE) || defined(WITH_SOLVER_HLLE)
 #include "WaveAccumulationBlock.hpp"
 #include "WavePropagationBlock.hpp"
 #elif defined(WITH_SOLVER_RUSANOV)
@@ -67,7 +67,7 @@ extern Block* getCUDABlockInstance(RealType, RealType, RealType, RealType);
 Blocks::Block* Blocks::Block::getBlockInstance(int nx, int ny, RealType dx, RealType dy) {
   Block* block = nullptr;
 #if !defined(ENABLE_CUDA)
-#if defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_AUGRIE) || defined(WITH_SOLVER_HLLE)
+#if defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_FWAVE_VEC) || defined(WITH_SOLVER_AUGRIE) || defined(WITH_SOLVER_HLLE)
   // block = new WaveAccumulationBlock(nx, ny, dx, dy);
   block = new WavePropagationBlock(nx, ny, dx, dy);
 #elif defined(WITH_SOLVER_RUSANOV)
@@ -88,7 +88,7 @@ Blocks::Block* Blocks::Block::getBlockInstance(
   Tools::Float2D<RealType>& hv) {
   Block* block = nullptr;
 #if !defined(ENABLE_CUDA)
-#if defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_AUGRIE) || defined(WITH_SOLVER_HLLE)
+#if defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_FWAVE_VEC) || defined(WITH_SOLVER_AUGRIE) || defined(WITH_SOLVER_HLLE)
   // block = new WaveAccumulationBlock(nx, ny, dx, dy);
   block = new WavePropagationBlock(nx, ny, dx, dy, h, hu, hv);
 #elif defined(WITH_SOLVER_RUSANOV)

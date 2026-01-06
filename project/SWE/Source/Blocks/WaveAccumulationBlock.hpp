@@ -39,7 +39,7 @@
 #include "AugRieFunSolver.hpp"
 #elif defined(WITH_SOLVER_HLLE)
 #include "HLLEFunSolver.hpp"
-#elif defined(WITH_SOLVER_FWAVE)
+#elif defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_FWAVE_VEC)
 #include "FWaveVecSolver.hpp"
 #else
 #error Chosen wave propagation solver not supported by WaveAccumulationBlock

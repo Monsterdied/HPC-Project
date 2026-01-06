@@ -62,7 +62,7 @@ namespace Blocks {
 #elif defined(WITH_SOLVER_HLLE)
     //! Vectorized FWave solver
     Solvers::HLLEFunSolver<RealType> wavePropagationSolver_;
-#elif defined(WITH_SOLVER_FWAVE)
+#elif defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_FWAVE_VEC)
     //! Approximate Augmented Riemann solver
     Solvers::FWaveVecSolver<RealType> wavePropagationSolver_;
 #endif

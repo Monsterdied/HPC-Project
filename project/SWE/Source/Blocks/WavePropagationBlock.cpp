@@ -30,6 +30,10 @@
 
 #include "WavePropagationBlock.hpp"
 
+#ifdef ENABLE_OPENMP
+#include <omp.h>
+#endif
+
 #include <iostream>
 
 Blocks::WavePropagationBlock::WavePropagationBlock(int nx, int ny, RealType dx, RealType dy):
@@ -65,13 +69,15 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
 
   #pragma omp parallel
   {
+    auto localSolver = wavePropagationSolver_; // Make a local copy of the solver for each thread
+
     // Compute the net-updates for the vertical edges
     #pragma omp for reduction(max:maxWaveSpeed)
     for (int i = 1; i < nx_ + 2; i++) {
       for (int j = 1; j < ny_ + 1; ++j) {
         RealType maxEdgeSpeed = RealType(0.0);
 
-        wavePropagationSolver_.computeNetUpdates(
+        localSolver.computeNetUpdates(
           h_[i - 1][j],
           h_[i][j],
           hu_[i - 1][j],
@@ -96,7 +102,7 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
       for (int j = 1; j < ny_ + 2; j++) {
         RealType maxEdgeSpeed = RealType(0.0);
 
-        wavePropagationSolver_.computeNetUpdates(
+        localSolver.computeNetUpdates(
           h_[i][j - 1],
           h_[i][j],
           hv_[i][j - 1],

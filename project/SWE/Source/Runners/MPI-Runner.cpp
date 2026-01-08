@@ -327,7 +327,7 @@ int main(int argc, char** argv) {
   // Print the start message and reset the wall clock time
   progressBar.clear();
   Tools::Logger::logger.printStartMessage();
-  Tools::Logger::logger.initWallClockTime(time(NULL)); // MPI_Wtime()
+  Tools::Logger::logger.initWallClockTime(MPI_Wtime()); // MPI_Wtime()
 
   double simulationTime = 0.0;
   progressBar.update(simulationTime);
@@ -406,7 +406,7 @@ int main(int argc, char** argv) {
   Tools::Logger::logger.printStatisticsMessage();
   Tools::Logger::logger.printTime("CPU", "CPU Time");
   Tools::Logger::logger.printTime("CPU-Communication", "CPU + Communication Time");
-  Tools::Logger::logger.printWallClockTime(time(NULL));
+  Tools::Logger::logger.printWallClockTime(MPI_Wtime());
   Tools::Logger::logger.printIterationsDone(iterations);
 
   Tools::Logger::logger.printFinishMessage();

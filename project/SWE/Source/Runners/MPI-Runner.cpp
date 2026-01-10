@@ -334,6 +334,20 @@ int main(int argc, char** argv) {
 
   unsigned int iterations = 0;
 
+  exchangeLeftRightGhostLayers(
+    leftNeighborRank, leftInflow, leftOutflow, rightNeighborRank, rightInflow, rightOutflow, mpiCol
+  );
+
+  exchangeBottomTopGhostLayers(
+    bottomNeighborRank, bottomInflow, bottomOutflow, topNeighborRank, topInflow, topOutflow, mpiRow
+  );
+
+  waveBlock->setGhostLayer();
+  waveBlock->computeNumericalFluxes();
+  RealType maxTimeStepWidth = waveBlock->getMaxTimeStep();
+  RealType maxTimeStepWidthGlobal = 0.0;
+  MPI_Allreduce(&maxTimeStepWidth, &maxTimeStepWidthGlobal, 1, MY_MPI_FLOAT, MPI_MIN, MPI_COMM_WORLD);
+
   // Loop over checkpoints
   for (int cp = 1; cp <= numberOfCheckPoints; cp++) {
     // Do time steps until next checkpoint is reached
@@ -359,19 +373,19 @@ int main(int argc, char** argv) {
       // Compute numerical flux on each edge
       waveBlock->computeNumericalFluxes();
 
+      // Update the cell values
+      waveBlock->updateUnknowns(maxTimeStepWidthGlobal);
+
       // Approximate the maximum time step
       // waveBlock->computeMaxTimeStep();
 
       RealType maxTimeStepWidth = waveBlock->getMaxTimeStep();
 
       //! Maximum allowed time steps of all blocks
-      RealType maxTimeStepWidthGlobal = RealType(0.0);
+      //RealType maxTimeStepWidthGlobal = RealType(0.0);
 
       // Determine smallest time step of all blocks
       MPI_Allreduce(&maxTimeStepWidth, &maxTimeStepWidthGlobal, 1, MY_MPI_FLOAT, MPI_MIN, MPI_COMM_WORLD);
-
-      // Update the cell values
-      waveBlock->updateUnknowns(maxTimeStepWidthGlobal);
 
       // Update the cpu time in the logger
       Tools::Logger::logger.updateTime("CPU");

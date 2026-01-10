@@ -342,11 +342,13 @@ int main(int argc, char** argv) {
     bottomNeighborRank, bottomInflow, bottomOutflow, topNeighborRank, topInflow, topOutflow, mpiRow
   );
 
+  MPI_Request dtRequest = MPI_REQUEST_NULL;
   waveBlock->setGhostLayer();
   waveBlock->computeNumericalFluxes();
   RealType maxTimeStepWidth = waveBlock->getMaxTimeStep();
   RealType maxTimeStepWidthGlobal = 0.0;
-  MPI_Allreduce(&maxTimeStepWidth, &maxTimeStepWidthGlobal, 1, MY_MPI_FLOAT, MPI_MIN, MPI_COMM_WORLD);
+  //MPI_Allreduce(&maxTimeStepWidth, &maxTimeStepWidthGlobal, 1, MY_MPI_FLOAT, MPI_MIN, MPI_COMM_WORLD);
+  MPI_Iallreduce(&maxTimeStepWidth, &maxTimeStepWidthGlobal, 1, MY_MPI_FLOAT, MPI_MIN, MPI_COMM_WORLD, &dtRequest);
 
   // Loop over checkpoints
   for (int cp = 1; cp <= numberOfCheckPoints; cp++) {
@@ -374,6 +376,9 @@ int main(int argc, char** argv) {
       waveBlock->computeNumericalFluxes();
 
       // Update the cell values
+      MPI_Wait(&dtRequest, MPI_STATUS_IGNORE);
+      simulationTime += maxTimeStepWidthGlobal;
+      iterations++;
       waveBlock->updateUnknowns(maxTimeStepWidthGlobal);
 
       // Approximate the maximum time step
@@ -385,7 +390,8 @@ int main(int argc, char** argv) {
       //RealType maxTimeStepWidthGlobal = RealType(0.0);
 
       // Determine smallest time step of all blocks
-      MPI_Allreduce(&maxTimeStepWidth, &maxTimeStepWidthGlobal, 1, MY_MPI_FLOAT, MPI_MIN, MPI_COMM_WORLD);
+      //MPI_Allreduce(&maxTimeStepWidth, &maxTimeStepWidthGlobal, 1, MY_MPI_FLOAT, MPI_MIN, MPI_COMM_WORLD);
+      MPI_Iallreduce(&maxTimeStepWidth, &maxTimeStepWidthGlobal, 1, MY_MPI_FLOAT, MPI_MIN, MPI_COMM_WORLD, &dtRequest);
 
       // Update the cpu time in the logger
       Tools::Logger::logger.updateTime("CPU");
@@ -400,9 +406,12 @@ int main(int argc, char** argv) {
       );
 
       // Update simulation time with time step width
-      simulationTime += maxTimeStepWidthGlobal;
-      iterations++;
+      
       progressBar.update(simulationTime);
+    }
+
+    if (dtRequest != MPI_REQUEST_NULL) {
+        MPI_Wait(&dtRequest, MPI_STATUS_IGNORE);
     }
 
     // Print current simulation time of the output

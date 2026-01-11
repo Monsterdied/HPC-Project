@@ -377,6 +377,7 @@ int main(int argc, char** argv) {
 
       // Update the cell values
       MPI_Wait(&dtRequest, MPI_STATUS_IGNORE);
+      RealType temp = maxTimeStepWidthGlobal;
       simulationTime += maxTimeStepWidthGlobal;
       iterations++;
       waveBlock->updateUnknowns(maxTimeStepWidthGlobal);
@@ -401,7 +402,7 @@ int main(int argc, char** argv) {
       progressBar.clear();
       Tools::Logger::logger.printSimulationTime(
         simulationTime,
-        "[" + std::to_string(iterations) + "]: Simulation with max. global dt " + std::to_string(maxTimeStepWidthGlobal)
+        "[" + std::to_string(iterations) + "]: Simulation with max. global dt " + std::to_string(temp)
           + " at time"
       );
 

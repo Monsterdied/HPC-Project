@@ -30,10 +30,6 @@
 
 #include "WavePropagationBlock.hpp"
 
-#ifdef ENABLE_OPENMP
-#include <omp.h>
-#endif
-
 #include <iostream>
 
 Blocks::WavePropagationBlock::WavePropagationBlock(int nx, int ny, RealType dx, RealType dy):
@@ -65,66 +61,111 @@ Blocks::WavePropagationBlock::WavePropagationBlock(
 
 void Blocks::WavePropagationBlock::computeNumericalFluxes() {
   // Maximum (linearized) wave speed within one iteration
-  RealType maxWaveSpeed = RealType(0.0);
+  maxWaveSpeed_ = RealType(0.0);
 
-  #pragma omp parallel
-  {
-    auto localSolver = wavePropagationSolver_; // Make a local copy of the solver for each thread
+  // Compute the net-updates for the vertical edges
+  for (int i = 2; i < nx_ + 1; i++) {
+    for (int j = 1; j < ny_ + 1; ++j) {
+      RealType maxEdgeSpeed = RealType(0.0);
 
-    // Compute the net-updates for the vertical edges
-    #pragma omp for reduction(max:maxWaveSpeed)
-    for (int i = 1; i < nx_ + 2; i++) {
-      for (int j = 1; j < ny_ + 1; ++j) {
-        RealType maxEdgeSpeed = RealType(0.0);
+      wavePropagationSolver_.computeNetUpdates(
+        h_[i - 1][j],
+        h_[i][j],
+        hu_[i - 1][j],
+        hu_[i][j],
+        b_[i - 1][j],
+        b_[i][j],
+        hNetUpdatesLeft_[i - 1][j - 1],
+        hNetUpdatesRight_[i - 1][j - 1],
+        huNetUpdatesLeft_[i - 1][j - 1],
+        huNetUpdatesRight_[i - 1][j - 1],
+        maxEdgeSpeed
+      );
 
-        localSolver.computeNetUpdates(
-          h_[i - 1][j],
-          h_[i][j],
-          hu_[i - 1][j],
-          hu_[i][j],
-          b_[i - 1][j],
-          b_[i][j],
-          hNetUpdatesLeft_[i - 1][j - 1],
-          hNetUpdatesRight_[i - 1][j - 1],
-          huNetUpdatesLeft_[i - 1][j - 1],
-          huNetUpdatesRight_[i - 1][j - 1],
-          maxEdgeSpeed
-        );
-
-        // Update the thread-local maximum wave speed
-        maxWaveSpeed = std::max(maxWaveSpeed, maxEdgeSpeed);
-      }
-    }
-
-    // Compute the net-updates for the horizontal edges
-    #pragma omp for reduction(max:maxWaveSpeed)
-    for (int i = 1; i < nx_ + 1; i++) {
-      for (int j = 1; j < ny_ + 2; j++) {
-        RealType maxEdgeSpeed = RealType(0.0);
-
-        localSolver.computeNetUpdates(
-          h_[i][j - 1],
-          h_[i][j],
-          hv_[i][j - 1],
-          hv_[i][j],
-          b_[i][j - 1],
-          b_[i][j],
-          hNetUpdatesBelow_[i - 1][j - 1],
-          hNetUpdatesAbove_[i - 1][j - 1],
-          hvNetUpdatesBelow_[i - 1][j - 1],
-          hvNetUpdatesAbove_[i - 1][j - 1],
-          maxEdgeSpeed
-        );
-
-        // Update the thread-local maximum wave speed
-        maxWaveSpeed = std::max(maxWaveSpeed, maxEdgeSpeed);
-      }
+      // Update the thread-local maximum wave speed
+      maxWaveSpeed_ = std::max(maxWaveSpeed_, maxEdgeSpeed);
     }
   }
 
-  if (maxWaveSpeed > 0.00001) {
+  // Compute the net-updates for the horizontal edges
+  for (int i = 1; i < nx_ + 1; i++) {
+    for (int j = 2; j < ny_ + 1; j++) {
+      RealType maxEdgeSpeed = RealType(0.0);
+
+      wavePropagationSolver_.computeNetUpdates(
+        h_[i][j - 1],
+        h_[i][j],
+        hv_[i][j - 1],
+        hv_[i][j],
+        b_[i][j - 1],
+        b_[i][j],
+        hNetUpdatesBelow_[i - 1][j - 1],
+        hNetUpdatesAbove_[i - 1][j - 1],
+        hvNetUpdatesBelow_[i - 1][j - 1],
+        hvNetUpdatesAbove_[i - 1][j - 1],
+        maxEdgeSpeed
+      );
+
+      // Update the thread-local maximum wave speed
+      maxWaveSpeed_ = std::max(maxWaveSpeed_, maxEdgeSpeed);
+    }
+  }
+}
+
+void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
+  // Maximum (linearized) wave speed within one iteration
+
+  // Compute the net-updates for the vertical edges
+  for (int i = 1; i < nx_ + 2; i += nx_) {
+    for (int j = 1; j < ny_ + 1; ++j) {
+      RealType maxEdgeSpeed = RealType(0.0);
+
+      wavePropagationSolver_.computeNetUpdates(
+        h_[i - 1][j],
+        h_[i][j],
+        hu_[i - 1][j],
+        hu_[i][j],
+        b_[i - 1][j],
+        b_[i][j],
+        hNetUpdatesLeft_[i - 1][j - 1],
+        hNetUpdatesRight_[i - 1][j - 1],
+        huNetUpdatesLeft_[i - 1][j - 1],
+        huNetUpdatesRight_[i - 1][j - 1],
+        maxEdgeSpeed
+      );
+
+      // Update the thread-local maximum wave speed
+      maxWaveSpeed_ = std::max(maxWaveSpeed_, maxEdgeSpeed);
+    }
+  }
+
+  // Compute the net-updates for the horizontal edges
+  for (int i = 1; i < nx_ + 1; i++) {
+    for (int j = 1; j < ny_ + 2; j += ny_) {
+      RealType maxEdgeSpeed = RealType(0.0);
+
+      wavePropagationSolver_.computeNetUpdates(
+        h_[i][j - 1],
+        h_[i][j],
+        hv_[i][j - 1],
+        hv_[i][j],
+        b_[i][j - 1],
+        b_[i][j],
+        hNetUpdatesBelow_[i - 1][j - 1],
+        hNetUpdatesAbove_[i - 1][j - 1],
+        hvNetUpdatesBelow_[i - 1][j - 1],
+        hvNetUpdatesAbove_[i - 1][j - 1],
+        maxEdgeSpeed
+      );
+
+      // Update the thread-local maximum wave speed
+      maxWaveSpeed_ = std::max(maxWaveSpeed_, maxEdgeSpeed);
+    }
+  }
+
+  if (maxWaveSpeed_ > 0.00001) {
     // Compute the time step width
-    maxTimeStep_ = std::min(dx_ / maxWaveSpeed, dy_ / maxWaveSpeed);
+    maxTimeStep_ = std::min(dx_ / maxWaveSpeed_, dy_ / maxWaveSpeed_);
 
     // Reduce maximum time step size by "safety factor"
     maxTimeStep_ *= RealType(0.4); // CFL-number = 0.5
@@ -136,7 +177,6 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
 
 void Blocks::WavePropagationBlock::updateUnknowns(RealType dt) {
   // Update cell averages with the net-updates
-  #pragma omp parallel for
   for (int i = 1; i < nx_ + 1; i++) {
     for (int j = 1; j < ny_ + 1; j++) {
       h_[i][j] -= dt / dx_ * (hNetUpdatesRight_[i - 1][j - 1] + hNetUpdatesLeft_[i][j - 1])

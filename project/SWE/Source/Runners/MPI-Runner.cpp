@@ -397,6 +397,10 @@ int main(int argc, char** argv) {
       // Determine smallest time step of all blocks
       MPI_Allreduce(&maxTimeStepWidth, &maxTimeStepWidthGlobal, 1, MY_MPI_FLOAT, MPI_MIN, MPI_COMM_WORLD);
 
+      RealType waveSpeedLocal = waveBlock->getMaxWaveSpeed();
+      RealType waveSpeedGlobal = RealType(0.0);
+      MPI_Allreduce(&waveSpeedLocal, &waveSpeedGlobal, 1, MY_MPI_FLOAT, MPI_MAX, MPI_COMM_WORLD);
+
       // Update the cell values
       waveBlock->updateUnknowns(maxTimeStepWidthGlobal);
 
@@ -408,7 +412,7 @@ int main(int argc, char** argv) {
       progressBar.clear();
       Tools::Logger::logger.printSimulationTime(
         simulationTime,
-        "[" + std::to_string(iterations) + "]: Simulation with max. global dt " + std::to_string(maxTimeStepWidthGlobal)
+        "[" + std::to_string(iterations) + "]: Simulation with max. global dt " + std::to_string(maxTimeStepWidthGlobal) + " wave speed: " + std::to_string(waveSpeedGlobal)
           + " at time"
       );
 

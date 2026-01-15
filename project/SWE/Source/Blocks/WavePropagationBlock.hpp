@@ -38,6 +38,8 @@
 #include "FWaveSolver.hpp"
 #elif defined(WITH_SOLVER_FWAVE_VEC)
 #include "FWaveVecSolver.hpp"
+#elif defined(WITH_SOLVER_FWAVE_SIMD)
+#include "FWaveSimdSolver.hpp"
 #elif defined(WITH_SOLVER_AUGRIE)
 #include "AugRieSolver.hpp"
 #else
@@ -65,6 +67,9 @@ namespace Blocks {
 #elif defined(WITH_SOLVER_FWAVE_VEC)
     //! F-wave Vectorized Riemann solver
     Solvers::FWaveVecSolver<RealType> wavePropagationSolver_;
+#elif defined(WITH_SOLVER_FWAVE_SIMD)
+    //! F-wave SIMD Riemann solver
+    Solvers::FWaveSimdSolver<RealType> wavePropagationSolver_;
 #elif defined(WITH_SOLVER_AUGRIE)
     //! Approximate Augmented Riemann solver
     Solvers::AugRieSolver<RealType> wavePropagationSolver_;
@@ -154,6 +159,8 @@ namespace Blocks {
     void computeNumericalFluxes() override;
 
     void computeBoundaryFluxes();
+
+    RealType getMaxWaveSpeed(){ return maxWaveSpeed_; };
 
     /**
      * Updates the unknowns with the already computed net-updates.

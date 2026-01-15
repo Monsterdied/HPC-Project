@@ -147,6 +147,7 @@ namespace Blocks {
      * maximum allowed time step size
      */
     void computeNumericalFluxes() override;
+    void computeBoundaryFluxes();
 
     /**
      * Updates the unknowns with the already computed net-updates.

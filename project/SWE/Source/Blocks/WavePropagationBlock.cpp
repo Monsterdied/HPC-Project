@@ -69,7 +69,9 @@ Blocks::WavePropagationBlock::WavePropagationBlock(
 
 
 void Blocks::WavePropagationBlock::computeNumericalFluxes() {
+    // Reset global max wavespeed
     maxWaveSpeed_ = RealType(0.0);
+    __m512d v_localMaxWaveSpeed = _mm512_setzero_pd();
 
     for(int i = 2; i < nx_ + 1; i++){
         for(int j = 1; j < ny_ + 1; j += SIMD_REALTYPE_COUNT){
@@ -111,9 +113,10 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
             _mm512_mask_storeu_pd(&huNetUpdatesRight_[i - 1][j - 1], mask, v_huNetUpdatesRight_);
 
             //Compute the horizontal max
-            maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
-            double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
-            maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
+            v_localMaxWaveSpeed = _mm512_mask_range_pd(v_localMaxWaveSpeed, mask, v_localMaxWaveSpeed, maxEdgeSpeed, 0x4 | 0x1);
+            // maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
+            // double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
+            // maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
         }
     }
 
@@ -127,8 +130,8 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
 
             __m512d hBelow = _mm512_maskz_loadu_pd(mask, &h_[i][j-1]);
             __m512d hAbove = _mm512_maskz_loadu_pd(mask, &h_[i][j]);
-            __m512d huBelow = _mm512_maskz_loadu_pd(mask, &hu_[i][j-1]);
-            __m512d huAbove = _mm512_maskz_loadu_pd(mask, &hu_[i][j]);
+            __m512d hvBelow = _mm512_maskz_loadu_pd(mask, &hv_[i][j-1]);
+            __m512d hvAbove = _mm512_maskz_loadu_pd(mask, &hv_[i][j]);
             __m512d bBelow  = _mm512_maskz_loadu_pd(mask, &b_[i][j-1]);
             __m512d bAbove = _mm512_maskz_loadu_pd(mask, &b_[i][j]);
 
@@ -140,8 +143,8 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
             wavePropagationSolver_.computeNetUpdates(
                 hBelow,
                 hAbove,
-                huBelow,
-                huAbove,
+                hvBelow,
+                hvAbove,
                 bBelow,
                 bAbove,
                 v_hNetUpdatesBelow_,
@@ -157,15 +160,19 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
             _mm512_mask_storeu_pd(&hvNetUpdatesAbove_[i - 1][j - 1], mask, v_hvNetUpdatesAbove_);
 
             //Compute the horizontal max
-            maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
-            double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
-            maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
+            v_localMaxWaveSpeed = _mm512_mask_range_pd(v_localMaxWaveSpeed, mask, v_localMaxWaveSpeed, maxEdgeSpeed, 0x4 | 0x1);
+            // maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
+            // double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
+            // maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
         }
     }
+    double v_max = _mm512_reduce_max_pd(v_localMaxWaveSpeed);
+    maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
 }
 
 void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
     // Maximum (linearized) wave speed within one iteration
+    __m512d v_localMaxWaveSpeed = _mm512_setzero_pd();
 
     // Compute the net-updates for the vertical edges
     for (int i = 1; i < nx_ + 2; i += nx_) {
@@ -208,9 +215,10 @@ void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
             _mm512_mask_storeu_pd(&huNetUpdatesRight_[i - 1][j - 1], mask, v_huNetUpdatesRight_);
 
             //Compute the horizontal max
-            maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
-            double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
-            maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
+            v_localMaxWaveSpeed = _mm512_mask_range_pd(v_localMaxWaveSpeed, mask, v_localMaxWaveSpeed, maxEdgeSpeed, 0x4 | 0x1);
+            // maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
+            // double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
+            // maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
         }
     }
 
@@ -232,8 +240,8 @@ void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
 
             __m512d hBelow = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), mask, v_load_offsets, &h_[i][j-1], sizeof(RealType));
             __m512d hAbove = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), mask, v_load_offsets, &h_[i][j], sizeof(RealType));
-            __m512d huBelow = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), mask, v_load_offsets, &hu_[i][j-1], sizeof(RealType));
-            __m512d huAbove = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), mask, v_load_offsets, &hu_[i][j], sizeof(RealType));
+            __m512d hvBelow = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), mask, v_load_offsets, &hv_[i][j-1], sizeof(RealType));
+            __m512d hvAbove = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), mask, v_load_offsets, &hv_[i][j], sizeof(RealType));
             __m512d bBelow  = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), mask, v_load_offsets, &b_[i][j-1], sizeof(RealType));
             __m512d bAbove = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), mask, v_load_offsets, &b_[i][j], sizeof(RealType));
 
@@ -245,8 +253,8 @@ void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
             wavePropagationSolver_.computeNetUpdates(
                 hBelow,
                 hAbove,
-                huBelow,
-                huAbove,
+                hvBelow,
+                hvAbove,
                 bBelow,
                 bAbove,
                 v_hNetUpdatesBelow_,
@@ -262,11 +270,14 @@ void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
             _mm512_mask_i32scatter_pd(&hvNetUpdatesAbove_[i - 1][j - 1], mask, v_store_offsets, v_hvNetUpdatesAbove_, sizeof(RealType));
 
             //Compute the horizontal max
-            maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
-            double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
-            maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
+            v_localMaxWaveSpeed = _mm512_mask_range_pd(v_localMaxWaveSpeed, mask, v_localMaxWaveSpeed, maxEdgeSpeed, 0x4 | 0x1);
+            // maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
+            // double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
+            // maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
         }
     }
+    double v_max = _mm512_reduce_max_pd(v_localMaxWaveSpeed);
+    maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
 
     if (maxWaveSpeed_ > 0.00001) {
       // Compute the time step width
@@ -279,6 +290,7 @@ void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
       maxTimeStep_ = std::numeric_limits<RealType>::max();
     }
 }
+
 void Blocks::WavePropagationBlock::updateUnknowns(RealType dt) {
     // 1. Pre-calculate constants
     const __m512d v_dt_dx = _mm512_set1_pd(dt / dx_);
@@ -342,6 +354,7 @@ void Blocks::WavePropagationBlock::updateUnknowns(RealType dt) {
         }
     }
 }
+
 //////////////////////////////////////////////////////////
 //////////////////////////////////// NORMAL IMPLEMENTATION
 //////////////////////////////////////////////////////////

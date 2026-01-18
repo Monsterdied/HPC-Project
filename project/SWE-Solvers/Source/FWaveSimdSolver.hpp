@@ -199,9 +199,8 @@ namespace Solvers {
       o_huUpdateRight = _mm512_mask_add_pd(o_huUpdateRight, split1, o_huUpdateRight, half_fw1_ws1);
 
       // Compute maximum wave speed (-> CFL-condition)
-      __m512d abs0 = _mm512_abs_pd(waveSpeeds0);
-      __m512d abs1 = _mm512_abs_pd(waveSpeeds1);
-      o_maxWaveSpeed = _mm512_max_pd(abs0, abs1);
+      // 0x8 = clear sign bit, 0x3 = absolute max
+      o_maxWaveSpeed = _mm512_range_pd(waveSpeeds0, waveSpeeds1, 0x8 | 0x3);
     }
 
     void fWaveComputeWaveSpeeds(
@@ -235,8 +234,10 @@ namespace Solvers {
       __m512d roeSpeed1 = _mm512_fmadd_pd(v_sqrtGravity_, sqrtHRoe, uRoe);
 
       // Compute Eindfeldt speeds (returned as output parameters)
-      o_waveSpeed0 = _mm512_min_pd(characteristicSpeed0, roeSpeed0);
-      o_waveSpeed1 = _mm512_max_pd(characteristicSpeed1, roeSpeed1);
+      // 0x0 = Minumum, 0x4 = sign from compare result
+      o_waveSpeed0 = _mm512_range_pd(characteristicSpeed0, roeSpeed0, 0x4 | 0x0);
+      // 0x1 = Maximum, 0x4 = sign from compare result
+      o_waveSpeed1 = _mm512_range_pd(characteristicSpeed1, roeSpeed1, 0x4 | 0x1);
     }
 
     void fWaveComputeWaveDecomposition(

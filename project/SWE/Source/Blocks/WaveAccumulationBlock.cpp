@@ -56,7 +56,11 @@ void Blocks::WaveAccumulationBlock::computeNumericalFluxes() {
     RealType maxWaveSpeedLocal = RealType(0.0);
 
     // Use OpenMP for the outer loop
+#if defined(ENABLE_VECTORIZATION)
 #pragma omp for
+#elif !defined(ENABLE_VECTORIZATION)
+#pragma omp parallel for collapse(2) reduction(max : maxWaveSpeed)
+#endif
 #endif
     // Compute the net-updates for the vertical edges
     for (int i = 1; i < nx_ + 2; i++) {
@@ -64,7 +68,7 @@ void Blocks::WaveAccumulationBlock::computeNumericalFluxes() {
 #if defined(ENABLE_VECTORIZATION) && defined(ENABLE_OPENMP) // Vectorize the inner loop
 #pragma omp simd reduction(max : maxWaveSpeedLocal)
 #elif defined(ENABLE_OPENMP)
-#pragma omp reduction(max : maxWaveSpeedLocal)
+//#pragma omp for reduction(max : maxWaveSpeedLocal)
 #elif defined(ENABLE_VECTORIZATION)
 #pragma omp simd reduction(max : maxWaveSpeed)
 #endif
@@ -103,7 +107,11 @@ void Blocks::WaveAccumulationBlock::computeNumericalFluxes() {
     }
 
 #ifdef ENABLE_OPENMP
+#if defined(ENABLE_VECTORIZATION)
 #pragma omp for
+#elif !defined(ENABLE_VECTORIZATION)
+#pragma omp parallel for collapse(2) reduction(max : maxWaveSpeedLocal) schedule(dynamic)
+#endif
 #endif
     // Compute the net-updates for the horizontal edges
     for (int i = 1; i < nx_ + 1; i++) {
@@ -111,7 +119,7 @@ void Blocks::WaveAccumulationBlock::computeNumericalFluxes() {
 #if defined(ENABLE_VECTORIZATION) && defined(ENABLE_OPENMP)
 #pragma omp simd reduction(max : maxWaveSpeedLocal)
 #elif defined(ENABLE_OPENMP)
-#pragma omp reduction(max : maxWaveSpeedLocal)
+//#pragma omp for reduction(max : maxWaveSpeedLocal)
 #elif defined(ENABLE_VECTORIZATION)
 #pragma omp simd reduction(max : maxWaveSpeed)
 #endif

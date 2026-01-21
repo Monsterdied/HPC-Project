@@ -159,8 +159,6 @@ namespace Blocks {
     void computeNumericalFluxes() override;
     void computeBoundaryFluxes();
 
-    void computeBoundaryFluxes();
-
     RealType getMaxWaveSpeed(){ return maxWaveSpeed_; };
 
     /**

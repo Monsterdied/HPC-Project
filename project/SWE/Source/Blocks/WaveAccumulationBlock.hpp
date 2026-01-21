@@ -39,8 +39,10 @@
 #include "AugRieFunSolver.hpp"
 #elif defined(WITH_SOLVER_HLLE)
 #include "HLLEFunSolver.hpp"
-#elif defined(WITH_SOLVER_FWAVE)
+#elif defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_FWAVE_VEC)
 #include "FWaveVecSolver.hpp"
+#elif defined(WITH_SOLVER_FWAVE_SIMD)
+#include "FWaveSimdSolver.hpp"
 #else
 #error Chosen wave propagation solver not supported by WaveAccumulationBlock
 #endif
@@ -62,9 +64,12 @@ namespace Blocks {
 #elif defined(WITH_SOLVER_HLLE)
     //! Vectorized FWave solver
     Solvers::HLLEFunSolver<RealType> wavePropagationSolver_;
-#elif defined(WITH_SOLVER_FWAVE)
+#elif defined(WITH_SOLVER_FWAVE) || defined(WITH_SOLVER_FWAVE_VEC)
     //! Approximate Augmented Riemann solver
     Solvers::FWaveVecSolver<RealType> wavePropagationSolver_;
+#elif defined(WITH_SOLVER_FWAVE_SIMD)
+    //! Approximate Augmented Riemann solver
+    Solvers::FWaveSimdSolver<RealType> wavePropagationSolver_;
 #endif
 
     //! net-updates for the heights of the cells (for accumulation)

@@ -29,13 +29,13 @@
  */
 
 #include "WaveAccumulationBlock.hpp"
-
 #ifdef ENABLE_OPENMP
 #include <omp.h>
 #endif
 
 #include <iostream>
-
+#ifdef WITH_SOLVER_FWAVE_SIMD
+#elif
 Blocks::WaveAccumulationBlock::WaveAccumulationBlock(int nx, int ny, RealType dx, RealType dy):
   Block(nx, ny, dx, dy),
   hNetUpdates_(nx + 2, ny + 2),
@@ -209,3 +209,4 @@ void Blocks::WaveAccumulationBlock::updateUnknowns(RealType dt) {
     }
   }
 }
+#endif

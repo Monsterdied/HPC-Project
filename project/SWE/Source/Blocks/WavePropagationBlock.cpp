@@ -36,6 +36,7 @@
 
 #include <iostream>
 #include <x86intrin.h>
+#include <omp.h>
 // WIDTH in bytes of a AVX512 register
 const int SIMD_VECTOR_WIDTH = 512 / 8;
 const int SIMD_REALTYPE_COUNT = SIMD_VECTOR_WIDTH / sizeof(RealType);
@@ -72,102 +73,112 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
     // Reset global max wavespeed
     maxWaveSpeed_ = RealType(0.0);
     __m512d v_localMaxWaveSpeed = _mm512_setzero_pd();
+    RealType globalMax = RealType(0.0);
 
-    for(int i = 2; i < nx_ + 1; i++){
-        for(int j = 1; j < ny_ + 1; j += SIMD_REALTYPE_COUNT){
+    #pragma omp parallel
+    {
+      for(int i = 2; i < nx_ + 1; i++){
+          for(int j = 1; j < ny_ + 1; j += SIMD_REALTYPE_COUNT){
 
-            int remaining = ny_ - j + 1;
-            __mmask8 mask = (remaining >= SIMD_REALTYPE_COUNT) ? 0xFF : (1 << remaining) - 1;
+              int remaining = ny_ - j + 1;
+              __mmask8 mask = (remaining >= SIMD_REALTYPE_COUNT) ? 0xFF : (1 << remaining) - 1;
 
-            __m512d maxEdgeSpeed = _mm512_setzero_pd();
+              __m512d maxEdgeSpeed = _mm512_setzero_pd();
 
-            __m512d hLeft = _mm512_maskz_loadu_pd(mask, &h_[i-1][j]);
-            __m512d hRight = _mm512_maskz_loadu_pd(mask, &h_[i][j]);
-            __m512d huLeft = _mm512_maskz_loadu_pd(mask, &hu_[i-1][j]);
-            __m512d huRight = _mm512_maskz_loadu_pd(mask, &hu_[i][j]);
-            __m512d bLeft  = _mm512_maskz_loadu_pd(mask, &b_[i-1][j]);
-            __m512d bRight = _mm512_maskz_loadu_pd(mask, &b_[i][j]);
+              __m512d hLeft = _mm512_maskz_loadu_pd(mask, &h_[i-1][j]);
+              __m512d hRight = _mm512_maskz_loadu_pd(mask, &h_[i][j]);
+              __m512d huLeft = _mm512_maskz_loadu_pd(mask, &hu_[i-1][j]);
+              __m512d huRight = _mm512_maskz_loadu_pd(mask, &hu_[i][j]);
+              __m512d bLeft  = _mm512_maskz_loadu_pd(mask, &b_[i-1][j]);
+              __m512d bRight = _mm512_maskz_loadu_pd(mask, &b_[i][j]);
 
-            __m512d v_hNetUpdatesLeft_ = _mm512_setzero_pd();
-            __m512d v_hNetUpdatesRight_ = _mm512_setzero_pd();
-            __m512d v_huNetUpdatesLeft_ = _mm512_setzero_pd();
-            __m512d v_huNetUpdatesRight_ = _mm512_setzero_pd();
+              __m512d v_hNetUpdatesLeft_ = _mm512_setzero_pd();
+              __m512d v_hNetUpdatesRight_ = _mm512_setzero_pd();
+              __m512d v_huNetUpdatesLeft_ = _mm512_setzero_pd();
+              __m512d v_huNetUpdatesRight_ = _mm512_setzero_pd();
 
-            wavePropagationSolver_.computeNetUpdates(
-                hLeft,
-                hRight,
-                huLeft,
-                huRight,
-                bLeft,
-                bRight,
-                v_hNetUpdatesLeft_,
-                v_hNetUpdatesRight_,
-                v_huNetUpdatesLeft_,
-                v_huNetUpdatesRight_,
-                maxEdgeSpeed
-            );
+              wavePropagationSolver_.computeNetUpdates(
+                  hLeft,
+                  hRight,
+                  huLeft,
+                  huRight,
+                  bLeft,
+                  bRight,
+                  v_hNetUpdatesLeft_,
+                  v_hNetUpdatesRight_,
+                  v_huNetUpdatesLeft_,
+                  v_huNetUpdatesRight_,
+                  maxEdgeSpeed
+              );
 
-            _mm512_mask_storeu_pd(&hNetUpdatesLeft_[i - 1][j - 1], mask, v_hNetUpdatesLeft_);
-            _mm512_mask_storeu_pd(&hNetUpdatesRight_[i - 1][j - 1], mask, v_hNetUpdatesRight_);
-            _mm512_mask_storeu_pd(&huNetUpdatesLeft_[i - 1][j - 1], mask, v_huNetUpdatesLeft_);
-            _mm512_mask_storeu_pd(&huNetUpdatesRight_[i - 1][j - 1], mask, v_huNetUpdatesRight_);
+              _mm512_mask_storeu_pd(&hNetUpdatesLeft_[i - 1][j - 1], mask, v_hNetUpdatesLeft_);
+              _mm512_mask_storeu_pd(&hNetUpdatesRight_[i - 1][j - 1], mask, v_hNetUpdatesRight_);
+              _mm512_mask_storeu_pd(&huNetUpdatesLeft_[i - 1][j - 1], mask, v_huNetUpdatesLeft_);
+              _mm512_mask_storeu_pd(&huNetUpdatesRight_[i - 1][j - 1], mask, v_huNetUpdatesRight_);
 
-            //Compute the horizontal max
-            v_localMaxWaveSpeed = _mm512_mask_range_pd(v_localMaxWaveSpeed, mask, v_localMaxWaveSpeed, maxEdgeSpeed, 0x4 | 0x1);
-            // maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
-            // double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
-            // maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
-        }
+              //Compute the horizontal max
+              v_localMaxWaveSpeed = _mm512_mask_range_pd(v_localMaxWaveSpeed, mask, v_localMaxWaveSpeed, maxEdgeSpeed, 0x4 | 0x1);
+              // maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
+              // double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
+              // maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
+          }
+      }
+
+      for (int i = 1; i < nx_ + 1; i++) {
+          for (int j = 2; j < ny_ + 1; j += SIMD_REALTYPE_COUNT) {
+
+              int remaining = ny_ - j + 1;
+              __mmask8 mask = (remaining >= SIMD_REALTYPE_COUNT) ? 0xFF : (1 << remaining) - 1;
+
+              __m512d maxEdgeSpeed = _mm512_setzero_pd();
+
+              __m512d hBelow = _mm512_maskz_loadu_pd(mask, &h_[i][j-1]);
+              __m512d hAbove = _mm512_maskz_loadu_pd(mask, &h_[i][j]);
+              __m512d hvBelow = _mm512_maskz_loadu_pd(mask, &hv_[i][j-1]);
+              __m512d hvAbove = _mm512_maskz_loadu_pd(mask, &hv_[i][j]);
+              __m512d bBelow  = _mm512_maskz_loadu_pd(mask, &b_[i][j-1]);
+              __m512d bAbove = _mm512_maskz_loadu_pd(mask, &b_[i][j]);
+
+              __m512d v_hNetUpdatesBelow_ = _mm512_setzero_pd();
+              __m512d v_hNetUpdatesAbove_ = _mm512_setzero_pd();
+              __m512d v_hvNetUpdatesBelow_ = _mm512_setzero_pd();
+              __m512d v_hvNetUpdatesAbove_ = _mm512_setzero_pd();
+
+              wavePropagationSolver_.computeNetUpdates(
+                  hBelow,
+                  hAbove,
+                  hvBelow,
+                  hvAbove,
+                  bBelow,
+                  bAbove,
+                  v_hNetUpdatesBelow_,
+                  v_hNetUpdatesAbove_,
+                  v_hvNetUpdatesBelow_,
+                  v_hvNetUpdatesAbove_,
+                  maxEdgeSpeed
+              );
+
+              _mm512_mask_storeu_pd(&hNetUpdatesBelow_[i - 1][j - 1], mask, v_hNetUpdatesBelow_);
+              _mm512_mask_storeu_pd(&hNetUpdatesAbove_[i - 1][j - 1], mask, v_hNetUpdatesAbove_);
+              _mm512_mask_storeu_pd(&hvNetUpdatesBelow_[i - 1][j - 1], mask, v_hvNetUpdatesBelow_);
+              _mm512_mask_storeu_pd(&hvNetUpdatesAbove_[i - 1][j - 1], mask, v_hvNetUpdatesAbove_);
+
+              //Compute the horizontal max
+              v_localMaxWaveSpeed = _mm512_mask_range_pd(v_localMaxWaveSpeed, mask, v_localMaxWaveSpeed, maxEdgeSpeed, 0x4 | 0x1);
+              // maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
+              // double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
+              // maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
+          }
+      }
+      double v_max = _mm512_reduce_max_pd(v_localMaxWaveSpeed);
+      //maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
+
+      #pragma omp critical
+      {
+        globalMax = std::max(globalMax, v_max);
+      }
     }
-
-    for (int i = 1; i < nx_ + 1; i++) {
-        for (int j = 2; j < ny_ + 1; j += SIMD_REALTYPE_COUNT) {
-
-            int remaining = ny_ - j + 1;
-            __mmask8 mask = (remaining >= SIMD_REALTYPE_COUNT) ? 0xFF : (1 << remaining) - 1;
-
-            __m512d maxEdgeSpeed = _mm512_setzero_pd();
-
-            __m512d hBelow = _mm512_maskz_loadu_pd(mask, &h_[i][j-1]);
-            __m512d hAbove = _mm512_maskz_loadu_pd(mask, &h_[i][j]);
-            __m512d hvBelow = _mm512_maskz_loadu_pd(mask, &hv_[i][j-1]);
-            __m512d hvAbove = _mm512_maskz_loadu_pd(mask, &hv_[i][j]);
-            __m512d bBelow  = _mm512_maskz_loadu_pd(mask, &b_[i][j-1]);
-            __m512d bAbove = _mm512_maskz_loadu_pd(mask, &b_[i][j]);
-
-            __m512d v_hNetUpdatesBelow_ = _mm512_setzero_pd();
-            __m512d v_hNetUpdatesAbove_ = _mm512_setzero_pd();
-            __m512d v_hvNetUpdatesBelow_ = _mm512_setzero_pd();
-            __m512d v_hvNetUpdatesAbove_ = _mm512_setzero_pd();
-
-            wavePropagationSolver_.computeNetUpdates(
-                hBelow,
-                hAbove,
-                hvBelow,
-                hvAbove,
-                bBelow,
-                bAbove,
-                v_hNetUpdatesBelow_,
-                v_hNetUpdatesAbove_,
-                v_hvNetUpdatesBelow_,
-                v_hvNetUpdatesAbove_,
-                maxEdgeSpeed
-            );
-
-            _mm512_mask_storeu_pd(&hNetUpdatesBelow_[i - 1][j - 1], mask, v_hNetUpdatesBelow_);
-            _mm512_mask_storeu_pd(&hNetUpdatesAbove_[i - 1][j - 1], mask, v_hNetUpdatesAbove_);
-            _mm512_mask_storeu_pd(&hvNetUpdatesBelow_[i - 1][j - 1], mask, v_hvNetUpdatesBelow_);
-            _mm512_mask_storeu_pd(&hvNetUpdatesAbove_[i - 1][j - 1], mask, v_hvNetUpdatesAbove_);
-
-            //Compute the horizontal max
-            v_localMaxWaveSpeed = _mm512_mask_range_pd(v_localMaxWaveSpeed, mask, v_localMaxWaveSpeed, maxEdgeSpeed, 0x4 | 0x1);
-            // maxEdgeSpeed = _mm512_maskz_mov_pd(mask, maxEdgeSpeed);
-            // double v_max = _mm512_reduce_max_pd(maxEdgeSpeed);
-            // maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
-        }
-    }
-    double v_max = _mm512_reduce_max_pd(v_localMaxWaveSpeed);
-    maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
+    maxWaveSpeed_ = globalMax;
 }
 
 void Blocks::WavePropagationBlock::computeBoundaryFluxes() {
@@ -298,6 +309,7 @@ void Blocks::WavePropagationBlock::updateUnknowns(RealType dt) {
     const __m512d v_zero  = _mm512_setzero_pd();
     const __m512d v_dry_tol = _mm512_set1_pd(0.1); // Consider making this a constant member
 
+    #pragma omp parallel for
     for (int i = 1; i < nx_ + 1; i++) {
         // We iterate through j in steps of SIMD width (8)
         for (int j = 1; j < ny_ + 1; j += SIMD_REALTYPE_COUNT) {

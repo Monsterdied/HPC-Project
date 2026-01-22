@@ -77,6 +77,9 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
 
     #pragma omp parallel
     {
+      auto localSolver = wavePropagationSolver_;
+
+      #pragma omp for
       for(int i = 2; i < nx_ + 1; i++){
           for(int j = 1; j < ny_ + 1; j += SIMD_REALTYPE_COUNT){
 
@@ -97,7 +100,7 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
               __m512d v_huNetUpdatesLeft_ = _mm512_setzero_pd();
               __m512d v_huNetUpdatesRight_ = _mm512_setzero_pd();
 
-              wavePropagationSolver_.computeNetUpdates(
+              localSolver.computeNetUpdates(
                   hLeft,
                   hRight,
                   huLeft,
@@ -124,6 +127,7 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
           }
       }
 
+      #pragma omp for
       for (int i = 1; i < nx_ + 1; i++) {
           for (int j = 2; j < ny_ + 1; j += SIMD_REALTYPE_COUNT) {
 
@@ -144,7 +148,7 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
               __m512d v_hvNetUpdatesBelow_ = _mm512_setzero_pd();
               __m512d v_hvNetUpdatesAbove_ = _mm512_setzero_pd();
 
-              wavePropagationSolver_.computeNetUpdates(
+              localSolver.computeNetUpdates(
                   hBelow,
                   hAbove,
                   hvBelow,

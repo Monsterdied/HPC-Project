@@ -72,12 +72,13 @@ Blocks::WavePropagationBlock::WavePropagationBlock(
 void Blocks::WavePropagationBlock::computeNumericalFluxes() {
     // Reset global max wavespeed
     maxWaveSpeed_ = RealType(0.0);
-    __m512d v_localMaxWaveSpeed = _mm512_setzero_pd();
+    
     RealType globalMax = RealType(0.0);
 
-    #pragma omp parallel
+    #pragma omp parallel reduction(max:globalMax)
     {
       auto localSolver = wavePropagationSolver_;
+      __m512d v_localMaxWaveSpeed = _mm512_setzero_pd();
 
       #pragma omp for
       for(int i = 2; i < nx_ + 1; i++){
@@ -175,12 +176,13 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
           }
       }
       double v_max = _mm512_reduce_max_pd(v_localMaxWaveSpeed);
+      globalMax = std::max(globalMax, (RealType)v_max);
       //maxWaveSpeed_ = std::max(maxWaveSpeed_, v_max);
 
-      #pragma omp critical
-      {
-        globalMax = std::max(globalMax, v_max);
-      }
+      //#pragma omp critical
+      //{
+      //  globalMax = std::max(globalMax, v_max);
+      //}
     }
     maxWaveSpeed_ = globalMax;
 }

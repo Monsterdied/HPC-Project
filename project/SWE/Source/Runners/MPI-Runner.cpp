@@ -172,7 +172,7 @@ int main(int argc, char** argv) {
   Tools::Logger::logger.printNumberOfCellsPerProcess(nXLocal, nYLocal);
 
   // Create a simple artificial scenario
-  Scenarios::RadialDamBreakScenario scenario;
+  Scenarios::SplashingConeScenario scenario;
 
   // Compute the size of a single cell
   RealType cellSizeX = (scenario.getBoundaryPos(BoundaryEdge::Right) - scenario.getBoundaryPos(BoundaryEdge::Left))

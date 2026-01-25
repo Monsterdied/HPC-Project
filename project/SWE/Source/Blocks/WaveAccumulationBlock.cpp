@@ -54,17 +54,16 @@ void Blocks::WaveAccumulationBlock::computeNumericalFluxes() {
   {
     // Thread-local maximum wave speed:
     RealType maxWaveSpeedLocal = RealType(0.0);
-
+    const int nyEnd = ny_ + 1; // Compiler might refuse to vectorize j-loop without this ...
     // Use OpenMP for the outer loop
 #if defined(ENABLE_VECTORIZATION)
 #pragma omp for
 #elif !defined(ENABLE_VECTORIZATION)
-#pragma omp parallel for collapse(2) reduction(max : maxWaveSpeed)
+#pragma omp parallel for collapse(2) reduction(max : maxWaveSpeed) schedule(dynamic)
 #endif
 #endif
     // Compute the net-updates for the vertical edges
     for (int i = 1; i < nx_ + 2; i++) {
-      const int nyEnd = ny_ + 1; // Compiler might refuse to vectorize j-loop without this ...
 #if defined(ENABLE_VECTORIZATION) && defined(ENABLE_OPENMP) // Vectorize the inner loop
 #pragma omp simd reduction(max : maxWaveSpeedLocal)
 #elif defined(ENABLE_OPENMP)
@@ -105,17 +104,16 @@ void Blocks::WaveAccumulationBlock::computeNumericalFluxes() {
 #endif
       }
     }
-
+const int nyEnd1 = ny_ + 2;
 #ifdef ENABLE_OPENMP
 #if defined(ENABLE_VECTORIZATION)
 #pragma omp for
 #elif !defined(ENABLE_VECTORIZATION)
-#pragma omp parallel for collapse(2) reduction(max : maxWaveSpeedLocal) schedule(dynamic)
+#pragma omp parallel for reduction(max : maxWaveSpeedLocal) schedule(dynamic)
 #endif
 #endif
     // Compute the net-updates for the horizontal edges
     for (int i = 1; i < nx_ + 1; i++) {
-      const int nyEnd = ny_ + 2;
 #if defined(ENABLE_VECTORIZATION) && defined(ENABLE_OPENMP)
 #pragma omp simd reduction(max : maxWaveSpeedLocal)
 #elif defined(ENABLE_OPENMP)
@@ -123,7 +121,7 @@ void Blocks::WaveAccumulationBlock::computeNumericalFluxes() {
 #elif defined(ENABLE_VECTORIZATION)
 #pragma omp simd reduction(max : maxWaveSpeed)
 #endif
-      for (int j = 1; j < nyEnd; j++) {
+      for (int j = 1; j < nyEnd1; j++) {
         RealType maxEdgeSpeed = 0.0;
         RealType hNetUpDow = 0.0, hNetUpUpw = 0.0;
         RealType hvNetUpDow = 0.0, hvNetUpUpw = 0.0;

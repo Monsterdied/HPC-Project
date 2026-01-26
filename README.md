@@ -1,3 +1,19 @@
+# PROJECT BUILD INSTRUCTIONS
+All of the code for the final project is in the `project` directory.
+To build the project run the following commands
+
+```bash
+module load gcc/14.2.0
+module load intel-mpi/2021.12.0
+module load netcdf-hdf5-all/4.7_hdf5-1.8-gcc13-impi
+cd project && mkdir build && cd build
+cmake .. -DENABLE_OPENMP=ON -DENABLE_VECTORIZATION=ON -DWITH_SOLVER=FWaveSimd
+cmake --build .
+```
+The project can be built with the `FWave` and `FWaveVec` solver options
+to build the non vectorized and OpenMP vectorized versions respectively.
+An example slurm script can be found under `project/SLURM-SCRIPTS/example_run.slurm`
+
 # Master Practical Course High-Performance Computing
 
 This is the repository for the course:

@@ -75,6 +75,7 @@ void Blocks::WavePropagationBlock::computeNumericalFluxes() {
     
     RealType globalMax = RealType(0.0);
 
+    // Necessary in order to get some value out of overlapping communication
     #pragma omp parallel reduction(max:globalMax)
     {
       auto localSolver = wavePropagationSolver_;
@@ -313,7 +314,7 @@ void Blocks::WavePropagationBlock::updateUnknowns(RealType dt) {
     const __m512d v_dt_dx = _mm512_set1_pd(dt / dx_);
     const __m512d v_dt_dy = _mm512_set1_pd(dt / dy_);
     const __m512d v_zero  = _mm512_setzero_pd();
-    const __m512d v_dry_tol = _mm512_set1_pd(0.1); // Consider making this a constant member
+    const __m512d v_dry_tol = _mm512_set1_pd(0.1);
 
     #pragma omp parallel for
     for (int i = 1; i < nx_ + 1; i++) {
@@ -330,7 +331,7 @@ void Blocks::WavePropagationBlock::updateUnknowns(RealType dt) {
             __m512d v_hu  = _mm512_maskz_loadu_pd(mask, &hu_[i][j]);
             __m512d v_hv  = _mm512_maskz_loadu_pd(mask, &hv_[i][j]);
 
-            // Load Net Updates (using your original index offsets)
+            // Load Net Updates
             __m512d v_hnur = _mm512_maskz_loadu_pd(mask, &hNetUpdatesRight_[i - 1][j - 1]);
             __m512d v_hnul = _mm512_maskz_loadu_pd(mask, &hNetUpdatesLeft_[i][j - 1]);
             __m512d v_hnua = _mm512_maskz_loadu_pd(mask, &hNetUpdatesAbove_[i - 1][j - 1]);

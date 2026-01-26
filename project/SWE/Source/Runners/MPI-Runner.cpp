@@ -354,6 +354,8 @@ int main(int argc, char** argv) {
   );
 
   MPI_Request dtRequest = MPI_REQUEST_NULL;
+
+  // Since we use the timestep from the previous iteration, we compute it once initially
   waveBlock->setGhostLayer();
   waveBlock->computeNumericalFluxes();
   RealType maxTimeStepWidth = waveBlock->getMaxTimeStep();
@@ -506,6 +508,7 @@ int computeNumberOfBlockRows(int numberOfProcesses) {
   return numberOfRows;
 }
 
+// Launches all of the requests for halo exchanges
 void startExchange(
   const int leftNeighborRank, const int rightNeighborRank, 
   const int bottomNeighborRank, const int topNeighborRank,

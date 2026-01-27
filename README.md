@@ -14,6 +14,8 @@ The project can be built with the `FWave` and `FWaveVec` solver options
 to build the non vectorized and OpenMP vectorized versions respectively.
 An example slurm script can be found under `project/SLURM-SCRIPTS/example_run.slurm`
 
+The OMP benchmark used to get the results of the OMP diferent schedulers can be found under `project/SLURM-SCRIPTS/run_omp_benchmark.slurm`
+
 # Master Practical Course High-Performance Computing
 
 This is the repository for the course:

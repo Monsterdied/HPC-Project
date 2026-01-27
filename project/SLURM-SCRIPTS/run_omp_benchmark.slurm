@@ -38,7 +38,7 @@ for ((size=$START_SIZE; size<=$END_SIZE; size+=STEP)); do
     echo "=========================================="
     
     # Run the simulation
-    mpiexec -n $SLURM_NTASKS ./../afonsop/baseline/SWE/build/SWE-MPI-Runner \
+    mpiexec -n $SLURM_NTASKS ./../SWE-OMP/build/SWE-MPI-Runner \
         -x $size \
         -y $size \
         -n $NUM_TIMESTEPS

@@ -1,3 +1,21 @@
+# PROJECT BUILD INSTRUCTIONS
+All of the code for the final project is in the `project` directory.
+To build the project run the following commands
+
+```bash
+module load gcc/14.2.0
+module load intel-mpi/2021.12.0
+module load netcdf-hdf5-all/4.7_hdf5-1.8-gcc13-impi
+cd project/SWE && mkdir build && cd build
+cmake .. -DENABLE_OPENMP=ON -DENABLE_VECTORIZATION=ON -DWITH_SOLVER=FWaveSimd
+cmake --build .
+```
+The project can be built with the `FWave` and `FWaveVec` solver options
+to build the non vectorized and OpenMP vectorized versions respectively.
+An example slurm script can be found under `project/SLURM-SCRIPTS/example_run.slurm`
+
+The OMP benchmark used to get the results of the OMP diferent schedulers can be found under `project/SLURM-SCRIPTS/run_omp_benchmark.slurm` to run the benchmark, the user needs to compile the project from the folder `project/SWE-OMP` and add the flag -DENABLE_DYNAMIC_SCHEDULE=ON to enable or disable the dynamic scheduler. The compilation process is the same as above, except that among the flags listed previously, only -DENABLE_OPENMP=ON should be used.
+
 # Master Practical Course High-Performance Computing
 
 This is the repository for the course:

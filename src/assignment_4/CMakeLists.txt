@@ -14,6 +14,8 @@ set(ASSIGNMENT_4_SRC
     matrix_multiplication/SYCLGEMMMatrixMultiplication.h
     matrix_multiplication/SYCLGEPPMatrixMultiplication.cpp
     matrix_multiplication/SYCLGEPPMatrixMultiplication.h
+    matrix_multiplication/SYCLGEBPMatrixMultiplication.cpp
+    matrix_multiplication/SYCLGEBPMatrixMultiplication.h
     heat_equation/Scenario.cpp
     heat_equation/Scenario.h
     heat_equation/Solver.cpp

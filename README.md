@@ -6,7 +6,7 @@ To build the project run the following commands
 module load gcc/14.2.0
 module load intel-mpi/2021.12.0
 module load netcdf-hdf5-all/4.7_hdf5-1.8-gcc13-impi
-cd project && mkdir build && cd build
+cd project/SWE && mkdir build && cd build
 cmake .. -DENABLE_OPENMP=ON -DENABLE_VECTORIZATION=ON -DWITH_SOLVER=FWaveSimd
 cmake --build .
 ```

@@ -14,7 +14,7 @@ The project can be built with the `FWave` and `FWaveVec` solver options
 to build the non vectorized and OpenMP vectorized versions respectively.
 An example slurm script can be found under `project/SLURM-SCRIPTS/example_run.slurm`
 
-The OMP benchmark used to get the results of the OMP diferent schedulers can be found under `project/SLURM-SCRIPTS/run_omp_benchmark.slurm` to run the benchmark, the user needs to compile the projecto from the folder `project/SWE-OMP` and add the FLAG -DENABLE_DYNAMIC_SCHEDULE=ON to enable or disable the dynamic scheduler. The compilation process is the same as above, except that among the flags listed previously, only -DENABLE_OPENMP=ON should be used.
+The OMP benchmark used to get the results of the OMP diferent schedulers can be found under `project/SLURM-SCRIPTS/run_omp_benchmark.slurm` to run the benchmark, the user needs to compile the project from the folder `project/SWE-OMP` and add the flag -DENABLE_DYNAMIC_SCHEDULE=ON to enable or disable the dynamic scheduler. The compilation process is the same as above, except that among the flags listed previously, only -DENABLE_OPENMP=ON should be used.
 
 # Master Practical Course High-Performance Computing
 
